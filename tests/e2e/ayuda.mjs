@@ -1,0 +1,75 @@
+// Ayudas para las pruebas e2e: Chrome headless con un perfil temporal nuevo por prueba.
+import { chromium } from 'playwright-core';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { iniciarServidor } from './servidor.mjs';
+
+export const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+export async function carpetaTemporal(prefijo = 'his-e2e-') {
+  return mkdtemp(join(tmpdir(), prefijo));
+}
+
+// Abre la app en un Chrome limpio. Devuelve {page, context, srv, cerrar}.
+// antes(context): opcional, corre antes de la primera carga (p. ej. addInitScript).
+export async function abrirApp({ antes, conInstalador = false } = {}) {
+  const srv = await iniciarServidor({ puerto: 0 });
+  const perfil = await carpetaTemporal('his-perfil-');
+  const context = await chromium.launchPersistentContext(perfil, {
+    executablePath: CHROME, headless: true, acceptDownloads: true,
+  });
+  const cerrar = async () => {
+    await context.close().catch(() => {});
+    await srv.cerrar();
+    await rm(perfil, { recursive: true, force: true }).catch(() => {});
+  };
+  try {
+    if (antes) await antes(context);
+    const page = context.pages()[0] || await context.newPage();
+    page.on('pageerror', (e) => console.error('[pageerror]', e.message));
+    await page.goto(srv.url);
+    await esperarApp(page, { conInstalador });
+    return { page, context, srv, cerrar };
+  } catch (e) {
+    await cerrar();
+    throw e;
+  }
+}
+
+// Sin instalador cargado la app abre la pantalla "Cargar instalador": salvo que la prueba
+// la quiera ver (conInstalador), se pulsa "Continuar sin instalador".
+export async function esperarApp(page, { conInstalador = false } = {}) {
+  await page.waitForFunction(() => window.HIS && window.HIS.listo === true, null, { timeout: 15000 });
+  if (!conInstalador && (await page.locator('#instDlg[open]').count())) await page.click('#instContinuar');
+}
+
+// Espera a que el service worker esté activo y controle la página.
+export async function esperarSW(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) {
+    await page.reload();
+    await esperarApp(page);
+  }
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+}
+
+// Llena el formulario con un paciente y un código, y guarda.
+export async function guardarAtencion(page, { nombre, dni = '', cod = 'J00X', sexo = 'F', edad = '30' }) {
+  await page.fill('#p_nombre', nombre);
+  await page.keyboard.press('Escape');
+  if (dni) {
+    await page.fill('#p_dni', dni);
+    await page.locator('#p_dni').dispatchEvent('change');
+  }
+  await page.fill('#p_edad', edad);
+  await page.click(`[data-p="sexo"] button[data-v="${sexo}"]`);
+  const codigo = page.locator('#dxBox .cod').first();
+  await codigo.fill(cod);
+  await codigo.press('Enter');
+  await page.click('#btnSave');
+  await page.waitForFunction((n) => document.querySelector('#tbody').textContent.includes(n), nombre);
+}
+
+export const atenciones = (page) => page.evaluate(() => window.HIS.store.atenciones.todas());
+export const pacientes = (page) => page.evaluate(() => window.HIS.store.pacientes.todos());

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e4f">
+<title>Registro Diario HIS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div><h1>Registro Diario de Atención (HIS)</h1><div class="sub" id="subTitle"></div></div>
+  <div class="mnav"><button id="mPrev" title="Mes anterior">‹</button><span id="mLabel"></span><button id="mNext" title="Mes siguiente">›</button></div>
+  <div class="sp"></div>
+  <button class="hbtn ghost" id="btnCfg">⚙ Datos generales</button>
+  <button class="hbtn ghost" id="btnExcelDia">Excel del día</button>
+  <button class="hbtn" id="btnExcelMes">Excel del mes</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="atenciones" class="on">Atenciones</button>
+  <button data-tab="pacientes">Pacientes</button>
+  <button data-tab="manual">Manual</button>
+  <button data-tab="dosis">Dosis</button>
+</nav>
+
+<div class="avisos">
+  <div class="aviso info" id="avisoVersion" hidden>
+    <b>Hay una versión nueva</b><span id="avisoVersionTxt"></span><span class="sp"></span>
+    <button class="btn pri sm" id="btnActualizar">Actualizar</button>
+  </div>
+  <div class="aviso warn" id="avisoOtraVersion" hidden>
+    <span><b>⚠ Hay una versión nueva abierta en otra ventana:</b> cierre esta ventana y vuelva a abrir la app.</span>
+  </div>
+  <div class="aviso warn" id="avisoBloqueo" hidden>
+    <span><b>⚠ Cierre las otras ventanas de Registro HIS para terminar la actualización.</b></span>
+  </div>
+  <div class="aviso warn" id="avisoPersistencia" hidden>
+    <span><b>⚠ El navegador no garantiza guardar los datos para siempre.</b> Si se limpia el navegador podrías perder las atenciones. Guarda un respaldo seguido.</span><span class="sp"></span>
+    <button class="btn sm" id="btnRespaldoAviso">Guardar respaldo</button>
+  </div>
+  <div class="aviso warn" id="avisoRespaldoPermiso" hidden>
+    <span><b>⚠ El respaldo automático está detenido.</b> El navegador pide confirmar el permiso para escribir en el archivo de respaldo.</span><span class="sp"></span>
+    <button class="btn pri sm" id="btnReactivarRespaldo">Reactivar respaldo automático</button>
+  </div>
+  <div class="aviso warn" id="avisoRespaldoFallo" hidden>
+    <span><b>⚠ El último respaldo automático falló.</b> Tus datos recientes no están en el archivo de respaldo.</span><span class="sp"></span>
+    <button class="btn pri sm" id="btnReintentarRespaldo">Reintentar respaldo</button>
+    <button class="btn sm" id="btnOtroArchivo">Elegir otro archivo</button>
+    <button class="btn sm" id="btnDescargarFallo">Descargar respaldo</button>
+  </div>
+  <div class="aviso warn" id="avisoRespaldoSemana" hidden>
+    <span><b>Hace más de una semana que no guardas un respaldo.</b> Guárdalo para no perder tus atenciones.</span><span class="sp"></span>
+    <button class="btn sm" id="btnRespaldoSemana">Guardar respaldo</button>
+  </div>
+</div>
+
+<div class="panel" id="panel-atenciones">
+<div class="layout">
+  <!-- ===== barra lateral ===== -->
+  <aside>
+    <section class="card">
+      <h2>Calendario</h2>
+      <div class="cal-grid" id="cal"></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="hint" id="calHint"></span>
+        <button class="btn sm" id="btnHoy">Hoy</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Resumen del mes</h2>
+      <div class="kpis" id="kpis"></div>
+      <div class="hint" style="margin-top:10px">Diagnósticos más frecuentes</div>
+      <ul class="toplist" id="topDx"></ul>
+    </section>
+    <section class="card">
+      <h2>Respaldo</h2>
+      <div class="hint" style="margin-bottom:8px">Los datos se guardan en este navegador. Guarda un respaldo cada semana.</div>
+      <div class="row">
+        <button class="btn" id="btnBackup">Guardar respaldo</button>
+        <label class="btn" style="margin:0">Cargar respaldo<input type="file" id="fileRestore" accept=".json" hidden></label>
+        <button class="btn" id="btnRespaldoAuto" hidden>Respaldo automático</button>
+      </div>
+      <div class="hint" id="respaldoEstado" style="margin-top:6px"></div>
+      <div class="hint" id="lastBackup" style="margin-top:6px"></div>
+    </section>
+  </aside>
+
+  <!-- ===== principal ===== -->
+  <main>
+    <section class="card" id="formCard">
+      <h2><span id="formTitle">Nueva atención</span> <span class="pill" id="formDay"></span></h2>
+      <div class="grid g6">
+        <label class="f">Día<input id="p_dia" type="number" min="1" max="31"></label>
+        <label class="f span3 ac">Apellidos y nombres del paciente
+          <input id="p_nombre" placeholder="Apellidos, Nombres — escribe para buscar en tus pacientes" autocomplete="off">
+          <div class="ac-list" id="patList"></div>
+        </label>
+        <label class="f span2">DNI<input id="p_dni" maxlength="12" autocomplete="off" inputmode="numeric"><div class="pat-hit" id="patHit"></div></label>
+        <label class="f">Historia clínica<input id="p_hc"></label>
+        <label class="f">Ficha familiar<input id="p_ff"></label>
+        <label class="f">Financiador<input id="p_fin"></label>
+        <label class="f">Etnia<input id="p_etnia"></label>
+        <label class="f">Distrito<input id="p_dist"></label>
+        <label class="f">Centro poblado<input id="p_cp"></label>
+        <label class="f">Fecha nacimiento<input id="p_fnac" class="fecha" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10"></label>
+        <label class="f">Edad<input id="p_edad" type="number" min="0"></label>
+        <label class="f">Unidad edad<span class="seg" data-p="edadU"><button data-v="A">Años</button><button data-v="M">Meses</button><button data-v="D">Días</button></span></label>
+        <label class="f">Sexo<span class="seg" data-p="sexo"><button data-v="M">M</button><button data-v="F">F</button></span></label>
+        <label class="f">Establecimiento<span class="seg" data-p="estab" title="N nuevo · C continuador · R reingresante"><button data-v="N">N</button><button data-v="C">C</button><button data-v="R">R</button></span></label>
+        <label class="f">Servicio<span class="seg" data-p="serv" title="N nuevo · C continuador · R reingresante"><button data-v="N">N</button><button data-v="C">C</button><button data-v="R">R</button></span></label>
+        <label class="f">Peso (kg)<input id="p_peso" inputmode="decimal"></label>
+        <label class="f">Talla (cm)<input id="p_talla" inputmode="decimal"></label>
+        <label class="f">Hb<input id="p_hb" inputmode="decimal"></label>
+        <label class="f">PC (cefálico)<input id="p_pc" inputmode="decimal"></label>
+        <label class="f">Pab (abdominal)<input id="p_pab" inputmode="decimal"></label>
+        <label class="f">Fecha últ. Hb<input id="p_fhb" class="fecha" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10"></label>
+        <label class="f">Fecha últ. regla<input id="p_fur" class="fecha" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10"></label>
+      </div>
+
+      <h2 style="margin-top:16px">Diagnósticos, procedimientos y laboratorio
+        <span class="hint">— escribe el código o parte del nombre ("J00", "resfri", "hemoglobina", "consejería")</span></h2>
+      <div id="dxBox"></div>
+      <div class="row" style="margin-top:4px"><button class="btn sm" id="btnAddDx">+ Agregar fila</button><span class="hint">Más de 3 filas se pasan solas a un segundo bloque del formato.</span></div>
+      <div class="sugg" id="sugg"><h3>Procedimientos / laboratorio asociados (Regla de consistencia N° 89 – SIS)</h3><div class="hint" id="suggFor"></div><div class="chips" id="suggChips"></div></div>
+      <div id="clinicaBox"></div>
+      <div class="hint" style="margin-top:10px">Tus más usados:</div>
+      <div class="chips" id="chips"></div>
+
+      <div class="row" style="margin-top:14px">
+        <button class="btn pri big" id="btnSave">Guardar atención</button>
+        <button class="btn" id="btnClear">Limpiar</button>
+        <span class="hint">Ctrl + Enter = guardar</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0" id="listTitle"></h2>
+        <div class="row">
+          <input id="q" placeholder="Buscar paciente, DNI o código…" style="width:230px">
+          <span class="seg" id="viewSeg"><button data-v="dia">Día</button><button data-v="mes">Mes</button><button data-v="rev">Por revisar</button></span>
+        </div>
+      </div>
+      <div style="overflow:auto;margin-top:10px;max-height:560px">
+        <table>
+          <thead><tr><th>Día</th><th>Paciente</th><th>DNI</th><th>Edad</th><th>Sexo</th><th>Est/Serv</th><th>Diagnósticos / procedimientos</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+<div class="panel" id="panel-pacientes" hidden>
+<div class="layout1">
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" id="pacTitulo">Pacientes</h2>
+      <div class="row">
+        <label class="btn" style="margin:0">Importar Excel de HC<input type="file" id="pacArchivo" accept=".xlsx,.xls" hidden></label>
+        <button class="btn" id="pacExportar">Exportar padrón a Excel</button>
+        <button class="btn pri" id="pacNuevo">Nuevo paciente</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="pacBuscar" placeholder="Buscar por nombre, DNI, HC o ficha familiar…" style="width:300px" autocomplete="off">
+      <select id="pacSector" style="width:auto"><option value="">Todos los sectores</option></select>
+      <span class="seg" id="pacFiltro" title="Pendientes"><button data-v="sindni">Sin DNI</button><button data-v="sinfnac">Sin fecha de nac.</button><button data-v="sinsexo">Sin sexo</button></span>
+    </div>
+    <div class="hint" id="pacResumen" style="margin-top:8px"></div>
+    <div style="overflow:auto;margin-top:10px;max-height:560px">
+      <table>
+        <thead><tr><th>HC</th><th>Paciente</th><th>DNI</th><th>Edad</th><th>Ficha</th><th>Sector</th><th>Sexo</th><th></th></tr></thead>
+        <tbody id="pacTbody"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card" id="pacDifCard" hidden>
+    <h2>Diferencias con el padrón</h2>
+    <div class="hint" style="margin-bottom:8px">Estas filas del Excel no se aplicaron solas. Elige por cada una si usas lo del padrón o mantienes lo tuyo.</div>
+    <div id="pacDif"></div>
+  </section>
+</div>
+</div>
+<div class="panel vacio" id="panel-manual" hidden><section class="card"><h2>Manual</h2><p class="hint">Próximamente.</p></section></div>
+<div class="panel vacio" id="panel-dosis" hidden><section class="card"><h2>Dosis</h2><p class="hint">Próximamente.</p></section></div>
+
+<!-- ===== Datos generales ===== -->
+<dialog id="cfgDlg">
+  <div class="dh"><b>Datos generales del formato</b><button class="btn sm" data-close>Cerrar</button></div>
+  <div class="db">
+    <div class="grid g4">
+      <label class="f span2">Establecimiento (IPRESS)<input id="c_estab"></label>
+      <label class="f span2">UPS<input id="c_ups"></label>
+      <label class="f">DNI responsable<input id="c_dniResp" maxlength="8"></label>
+      <label class="f span3">Nombre del responsable<input id="c_nombreResp"></label>
+      <label class="f">Turno<span class="seg" data-cfg="turno"><button data-v="M">M</button><button data-v="T">T</button><button data-v="N">N</button></span></label>
+      <label class="f span3" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px"><input type="checkbox" id="c_imprimirSello" style="width:auto"> Escribir el sello en el recuadro "Firma y sello" del formato</label>
+      <label class="f span2">Sello – línea 1<input id="c_sello1"></label>
+      <label class="f span2">Sello – línea 2<input id="c_sello2"></label>
+      <label class="f span2">Sello – línea 3<input id="c_sello3"></label>
+    </div>
+    <h3 style="font-size:14px;margin:16px 0 8px">Valores que se repiten (se llenan solos en cada paciente nuevo)</h3>
+    <div class="grid g4">
+      <label class="f">Financiador<input id="c_defFin"></label>
+      <label class="f">Etnia<input id="c_defEtnia"></label>
+      <label class="f">Distrito de procedencia<input id="c_defDist"></label>
+      <label class="f">Centro poblado<input id="c_defCP"></label>
+    </div>
+    <p class="hint">Financiador: 1 Usuario · 2 SIS · 3 EsSalud · 4 SOAT · 5 Sanidad FAP · 6 Sanidad Naval · 10 Otros · 11 Exonerado</p>
+    <h3 style="font-size:14px;margin:16px 0 4px">Copias internas</h3>
+    <p class="hint" style="margin:0 0 6px">La app guarda sola una copia antes de importar el padrón, instalar, cargar un respaldo, borrar una atención o restaurar una copia. Puedes descargarla o volver a ese momento.</p>
+    <div id="cfgCopias"></div>
+  </div>
+  <div class="df"><span class="hint" id="cfgVersion" style="margin-right:auto"></span><a class="btn" href="LEEME.html" target="_blank" rel="noopener" id="lnkGuia" style="text-decoration:none">Guía de uso</a><button class="btn" id="btnInstalador" type="button">Cargar instalador</button><button class="btn pri" data-close>Listo</button></div>
+</dialog>
+<!-- ===== Cargar instalador ===== -->
+<dialog id="instDlg">
+  <div class="dh"><b id="instTitulo">Cargar instalador</b></div>
+  <div class="db">
+    <p id="instAyuda">Elige el archivo del instalador (.hisp) y escribe su contraseña. Trae el padrón, el manual, las tablas de dosis y los modelos. Se carga una sola vez; cuando haya una versión nueva, vuelve a cargarla aquí.</p>
+    <div class="grid g4">
+      <label class="f span2">Archivo del instalador<input type="file" id="instArchivo" accept=".hisp"></label>
+      <label class="f span2">Contraseña<input type="password" id="instClave" autocomplete="off"></label>
+    </div>
+    <p id="instMsg" role="status" style="font-weight:600"></p>
+  </div>
+  <div class="df"><button class="btn" id="instContinuar" type="button">Continuar sin instalador</button><button class="btn pri" id="instInstalar" type="button">Instalar</button></div>
+</dialog>
+<!-- ===== Ficha del paciente ===== -->
+<dialog id="pacDlg">
+  <div class="dh"><b id="fpTitulo">Ficha del paciente</b><button class="btn sm" data-close>Cerrar</button></div>
+  <div class="db">
+    <div class="grid g4">
+      <label class="f span3">Apellidos y nombres<input id="fp_nombre" autocomplete="off"></label>
+      <label class="f">DNI<input id="fp_dni" maxlength="12" inputmode="numeric" autocomplete="off"></label>
+      <label class="f">Historia clínica<input id="fp_hc"></label>
+      <label class="f">Ficha familiar<input id="fp_ff"></label>
+      <label class="f">Sector / centro poblado<input id="fp_cp"></label>
+      <label class="f">Fecha de nacimiento<input id="fp_fnac" type="date"></label>
+      <label class="f">Sexo<select id="fp_sexo"><option value=""></option><option value="F">F</option><option value="M">M</option></select></label>
+      <label class="f">Parentesco<input id="fp_parentesco"></label>
+      <label class="f">Teléfono<input id="fp_telefono" inputmode="tel"></label>
+      <label class="f">Financiador<input id="fp_fin"></label>
+      <label class="f">Etnia<input id="fp_etnia"></label>
+      <label class="f span4">Observaciones<input id="fp_obs"></label>
+    </div>
+    <div class="hint" id="fpAviso" style="margin-top:8px"></div>
+    <div id="fpFamilia" style="margin-top:10px" hidden></div>
+    <h3 style="font-size:14px;margin:16px 0 6px">Atenciones</h3>
+    <div id="fpAtenciones"></div>
+  </div>
+  <div class="df">
+    <button class="btn" id="fpFamiliaBtn">Ver familia</button>
+    <button class="btn" id="fpNuevaAtencion">Nueva atención de este paciente</button>
+    <button class="btn pri" id="fpGuardar">Guardar</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="lib/cie10.js"></script>
+<script src="lib/cpms.js"></script>
+<script src="lib/plantilla.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/xlsx.mini.min.js"></script>
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

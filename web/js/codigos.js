@@ -1,0 +1,76 @@
+// Catálogo CIE-10 / CPMS como módulo puro (sin DOM). Portado de "catálogos" y del buscador de
+// renderDx en Registro HIS.html. Los códigos son siempre texto.
+
+// Códigos de extensión HIS que no están en cie10.js (lista SIS). [codigo, descripcion, capitado].
+export const EXTRAS = [
+  ['Z3491', 'SUPERVISION DE EMBARAZO NORMAL, PRIMER TRIMESTRE', 1],
+  ['Z3492', 'SUPERVISION DE EMBARAZO NORMAL, SEGUNDO TRIMESTRE', 1],
+  ['Z3493', 'SUPERVISION DE EMBARAZO NORMAL, TERCER TRIMESTRE', 1],
+  ['Z3591', 'SUPERVISION DE EMBARAZO DE ALTO RIESGO, PRIMER TRIMESTRE', 1],
+  ['Z3592', 'SUPERVISION DE EMBARAZO DE ALTO RIESGO, SEGUNDO TRIMESTRE', 1],
+  ['Z3593', 'SUPERVISION DE EMBARAZO DE ALTO RIESGO, TERCER TRIMESTRE', 1],
+  ['E6690', 'SOBREPESO', 1],
+  ['E6691', 'OBESIDAD GRADO I', 1],
+  ['E6692', 'OBESIDAD GRADO II', 1],
+  ['E6693', 'OBESIDAD GRADO III', 1],
+  ['U262', 'EVALUACION Y ENTREGA DE RESULTADOS DE DIAGNOSTICO', 1],
+];
+
+export const norm = (s) =>
+  String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+export function crearCatalogo(cie10, regla89, extras = EXTRAS) {
+  const CODES = new Map();
+  cie10.forEach(([c, d, k]) => CODES.set(c, { c, d, cap: !!k, kind: 'CIE' }));
+  extras.forEach(([c, d, k]) => { if (!CODES.has(c)) CODES.set(c, { c, d, cap: !!k, kind: 'CIE' }); });
+  regla89.forEach((g) => g.procs.forEach(([c, d]) => { if (!CODES.has(c)) CODES.set(c, { c, d, kind: 'CPMS' }); }));
+  const SEARCH = [...CODES.values()].map((it) => ({ it, s: norm(it.c + ' ' + it.d) }));
+
+  const forma = (it) => (it.kind === 'CPMS' ? { c: it.c, d: it.d, kind: 'CPMS' } : { c: it.c, d: it.d, kind: 'CIE', cap: it.cap });
+
+  function grpMatch(g, code) {
+    if (g.m === 'ALL') return true;
+    return g.m.some(([lo, hi]) => { const k = code.slice(0, lo.length); return k >= lo && k <= hi; });
+  }
+  function suggestFor(cies) {
+    const out = new Map();
+    regla89.forEach((g) => {
+      if (g.m !== 'ALL' && cies.some((c) => grpMatch(g, c))) {
+        g.procs.forEach((p) => { if (!out.has(p[0])) out.set(p[0], { c: p[0], d: p[1], g: g.label }); });
+      }
+    });
+    return [...out.values()];
+  }
+  const procOk = (cpms, cies) =>
+    regla89.some((g) => g.procs.some((p) => p[0] === cpms) && (g.m === 'ALL' || cies.some((c) => grpMatch(g, c))));
+  // estado de un código: ok | nocap | proc | procWarn | bad
+  function codeStatus(code, cies) {
+    const f = CODES.get(code);
+    if (!f) return 'bad';
+    if (f.kind === 'CPMS') return procOk(code, cies) ? 'proc' : 'procWarn';
+    return f.cap ? 'ok' : 'nocap';
+  }
+  function get(c) {
+    const it = CODES.get(c);
+    return it ? forma(it) : undefined;
+  }
+  // Primero los que empiezan con el texto; luego los que contienen todas las palabras.
+  function buscar(q, limite = 50) {
+    q = norm(q).trim();
+    if (!q) return [];
+    const terms = q.split(/\s+/), starts = [], other = [];
+    for (const e of SEARCH) {
+      if (e.it.c.startsWith(q)) starts.push(e.it);
+      else if (terms.every((t) => e.s.includes(t))) other.push(e.it);
+      if (starts.length + other.length > 300) break;
+    }
+    return starts.concat(other)
+      .sort((a, b) =>
+        (b.c === q) - (a.c === q) ||
+        b.c.startsWith(q) - a.c.startsWith(q) ||
+        a.c.length - b.c.length ||
+        (b.cap ? 1 : 0) - (a.cap ? 1 : 0))
+      .slice(0, limite).map(forma);
+  }
+  return { get, codeStatus, suggestFor, buscar };
+}

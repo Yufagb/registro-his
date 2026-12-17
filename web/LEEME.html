@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e4f">
+<title>Guía de uso · Registro Diario HIS</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#d5dbe5;--brand:#0b6e4f;--brand-soft:#e6f2ed;--warn:#b54708;--warn-bg:#fff4e5;--info:#175cd3;--info-bg:#eaf2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 18px}
+header h1{font-size:20px;margin:0;font-weight:600}
+header p{margin:2px 0 0;opacity:.85;font-size:13px}
+main{max-width:820px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+.num{background:var(--brand);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+p{margin:6px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+li{margin:3px 0}
+b.btn{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 8px;font-weight:600;font-size:14px;white-space:nowrap}
+.aviso{border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px}
+.aviso.warn{background:var(--warn-bg);color:var(--warn)}
+.aviso.info{background:var(--info-bg);color:var(--info)}
+nav.indice{font-size:14px}
+nav.indice a{color:var(--brand)}
+a{color:var(--brand)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Guía de uso · Registro Diario de Atención (HIS)</h1>
+  <p>Esta guía también abre sin internet.</p>
+</header>
+<main>
+
+<section class="card">
+  <p>Con esta aplicación anotas tus atenciones del día y sacas el Excel del formato HIS. Los datos de tus pacientes se guardan <b>solo en esta computadora</b>; no se envían a ningún sitio.</p>
+  <nav class="indice">
+    <a href="#s1">1. Instalar</a> · <a href="#s2">2. Cargar el instalador</a> · <a href="#s3">3. Respaldo</a> · <a href="#s4">4. Actualizaciones</a> · <a href="#s5">5. Dosis</a> · <a href="#s6">6. Computadora nueva</a>
+  </nav>
+</section>
+
+<section class="card" id="s1">
+  <h2><span class="num">1</span> Instalar la aplicación</h2>
+  <p>Hazlo una sola vez, con internet:</p>
+  <ol>
+    <li>Abre el enlace de la aplicación en <b>Chrome</b> o <b>Edge</b>.</li>
+    <li>Espera unos segundos a que cargue por completo.</li>
+    <li>Pulsa el botón <b class="btn">Instalar</b> que aparece a la derecha de la barra de direcciones (un monitor con una flecha). Si no lo ves, abre el menú del navegador (los tres puntos) y elige <b>Instalar Registro Diario HIS</b>.</li>
+    <li>Se crea un acceso directo. Desde ahora abres la aplicación con ese acceso directo, y <b>ya no necesita internet</b>.</li>
+  </ol>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="num">2</span> Cargar el instalador</h2>
+  <p>El archivo <b>Instalador (.hisp)</b> trae la lista de pacientes, el manual, las tablas de dosis y los modelos. La contraseña te la damos por llamada telefónica.</p>
+  <ol>
+    <li>Al abrir la aplicación por primera vez aparece la ventana <b>Cargar instalador</b>. Si no aparece, pulsa <b class="btn">⚙ Datos generales</b> y luego <b class="btn">Cargar instalador</b>.</li>
+    <li>En <b>Archivo del instalador</b> elige el archivo que te enviamos.</li>
+    <li>Escribe la <b>Contraseña</b> y pulsa <b class="btn">Instalar</b>.</li>
+    <li>Cuando termine verás cuántos pacientes y páginas del manual se instalaron.</li>
+  </ol>
+  <div class="aviso info">Se carga una sola vez. Si la contraseña sale como incorrecta, revisa que no haya espacios de más y vuelve a intentar; si sigue igual, llámanos.</div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="num">3</span> Respaldo de tus atenciones</h2>
+  <p>El respaldo es una copia de todas tus atenciones en un archivo. Si algo le pasa a la computadora, con ese archivo recuperas todo.</p>
+  <ol>
+    <li>En el cuadro <b>Respaldo</b> (a la izquierda) pulsa <b class="btn">Respaldo automático</b>.</li>
+    <li>Se abre una ventana para guardar un archivo. Elige la carpeta <b>Documentos</b>, deja el nombre <b>Respaldo HIS.json</b> y pulsa Guardar. Esto se hace <b>una sola vez</b>.</li>
+    <li>Desde entonces la aplicación actualiza ese archivo sola cada vez que guardas una atención. El cuadro dirá <b>Respaldo automático activo</b>.</li>
+  </ol>
+  <p>Avisos que pueden aparecer arriba:</p>
+  <ul>
+    <li><b>El respaldo automático está detenido.</b> El navegador pide confirmar el permiso. Pulsa <b class="btn">Reactivar respaldo automático</b> y acepta.</li>
+    <li><b>El último respaldo automático falló.</b> Tus datos recientes no están en el archivo. Pulsa <b class="btn">Reintentar respaldo</b>; si sigue fallando, usa <b class="btn">Elegir otro archivo</b> o <b class="btn">Descargar respaldo</b>.</li>
+    <li><b>Hace más de una semana que no guardas un respaldo.</b> Pulsa <b class="btn">Guardar respaldo</b>.</li>
+    <li><b>El navegador no garantiza guardar los datos para siempre.</b> Es un aviso general: si se limpia el navegador podrías perder las atenciones. Guarda un respaldo seguido con <b class="btn">Guardar respaldo</b>.</li>
+  </ul>
+  <div class="aviso warn">Cuando termines de trabajar, copia de vez en cuando el archivo <b>Respaldo HIS.json</b> a una memoria USB.</div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="num">4</span> Actualizaciones</h2>
+  <p>Cuando haya una versión nueva y la computadora tenga internet, arriba aparecerá el aviso <b>Hay una versión nueva</b> con lo que cambia.</p>
+  <ul>
+    <li>Termina lo que estés escribiendo y pulsa <b class="btn">Actualizar</b>. La aplicación se reinicia y tus atenciones siguen ahí.</li>
+    <li>Si no pulsas nada, la versión actual sigue funcionando igual. Puedes actualizar cuando quieras.</li>
+    <li>Si además hay un instalador nuevo (por ejemplo, con tablas de dosis corregidas), abre <b class="btn">⚙ Datos generales</b>, pulsa <b class="btn">Actualizar instalador</b> y elige el archivo nuevo con su contraseña.</li>
+  </ul>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="num">5</span> Dosis pediátricas</h2>
+  <ul>
+    <li>La primera vez, la pestaña <b>Dosis</b> te muestra la tabla completa para que la revises. La calculadora no aparece hasta que pulses <b class="btn">Revisé y apruebo</b>. Es un paso que haces tú una sola vez.</li>
+    <li>Si la tabla cambia con un instalador nuevo, la aplicación te pedirá revisarla y aprobarla otra vez.</li>
+    <li>Las filas marcadas con ⚠ tienen datos que la fuente no verificó: revísalas con especial cuidado.</li>
+  </ul>
+  <div class="aviso warn"><b>Las dosis son solo una ayuda.</b> Verifica siempre la dosis, la presentación y el peso del niño antes de indicar el medicamento. La responsabilidad de la indicación es tuya.</div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="num">6</span> Si cambias de computadora (o se malogra la actual)</h2>
+  <ol>
+    <li>Instala la aplicación en la computadora nueva (paso 1).</li>
+    <li>Carga el instalador con su contraseña (paso 2).</li>
+    <li>Copia a la computadora nueva el archivo <b>Respaldo HIS.json</b> (desde la USB o de donde lo hayas guardado).</li>
+    <li>En el cuadro <b>Respaldo</b> pulsa <b class="btn">Cargar respaldo</b> y elige ese archivo. Vuelven todas tus atenciones.</li>
+    <li>Pulsa <b class="btn">Respaldo automático</b> para volver a activar el respaldo en la computadora nueva.</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>

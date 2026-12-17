@@ -1,0 +1,10 @@
+{
+  "cfg": {"anio": 2026, "mes": 10, "estab": "Establecimiento de Prueba", "ups": "Medicina", "turno": "M", "defFin": "2"},
+  "recs": [
+    {"id": "r1", "ts": 1760000000000, "anio": 2026, "mes": 10, "dia": 5, "nombre": "Prueba Uno, Ana", "dni": "90000011", "hc": "9001", "ff": "F-01", "fin": "2", "etnia": "", "dist": "", "cp": "CP1", "fnac": "1990-03-04", "edad": 36, "edadU": "A", "sexo": "F", "peso": "60", "talla": "160", "hb": "", "pc": "", "pab": "", "fhb": "", "fur": "", "estab": "", "serv": "", "dx": [{"cod": "Z349", "desc": "Supervision embarazo normal", "tipo": "D", "lab": []}]},
+    {"id": "r2", "ts": 1760100000000, "anio": 2026, "mes": 10, "dia": 6, "nombre": "Prueba Dos, Beto", "dni": "90000022", "hc": "9002", "ff": "", "fin": "2", "etnia": "", "dist": "", "cp": "", "fnac": "2020-01-10", "edad": 6, "edadU": "A", "sexo": "M", "peso": "20", "talla": "115", "hb": "", "pc": "", "pab": "", "fhb": "", "fur": "", "estab": "", "serv": "", "dx": []},
+    {"id": "r3", "ts": 1760200000000, "anio": 2026, "mes": 10, "dia": 7, "nombre": "Prueba Tres, Carla", "dni": "", "hc": "9003", "ff": "", "fin": "1", "etnia": "", "dist": "", "cp": "", "fnac": "2026-09-01", "edad": 36, "edadU": "D", "sexo": "F", "peso": "4", "talla": "", "hb": "", "pc": "", "pab": "", "fhb": "", "fur": "", "estab": "", "serv": "", "dx": []},
+    {"id": "r4", "ts": 1760300000000, "anio": 2026, "mes": 10, "dia": 8, "nombre": "Prueba Cuatro, Dani", "dni": "90000044", "hc": "9004", "ff": "", "fin": "2", "etnia": "", "dist": "", "cp": "", "fnac": "1985-12-12", "edad": 40, "edadU": "A", "sexo": "M", "peso": "75", "talla": "170", "hb": "", "pc": "", "pab": "", "fhb": "", "fur": "", "estab": "", "serv": "", "dx": []}
+  ],
+  "lastBackup": 1760300000000
+}

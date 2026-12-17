@@ -1,0 +1,16 @@
+node_modules/
+privado/
+*.hisp
+!tests/fixtures/*.hisp
+*.pdf
+padron*
+web/lib/padron*
+# xlsx solo se permite en tests/fixtures/
+*.xlsx
+!tests/fixtures/**/*.xlsx
+# el código del padrón sí se versiona (los datos no)
+!web/js/padron.js
+!tests/unit/padron.test.mjs
+tests/fixtures/padron*
+__pycache__/
+.pytest_cache/
