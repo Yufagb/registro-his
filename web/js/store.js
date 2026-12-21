@@ -8,8 +8,11 @@ export const DEF_CFG = {
 
 const MAX_COPIAS = 10;
 // claves de kv que son de este equipo: no viajan en el respaldo ni se reemplazan al restaurar una copia
-const KV_DEL_EQUIPO = ['respaldoHandle', 'configInstalador'];
+export const KV_DEL_EQUIPO = ['respaldoHandle', 'configInstalador', 'nubeConexion', 'nubeEstado'];
 const CAMPOS_PACIENTE_V1 = ['nombre', 'dni', 'hc', 'ff', 'cp', 'fnac', 'sexo', 'fin', 'etnia'];
+
+// un aviso de onCambio que solo toca datos de este equipo (handle, conexión de la nube...): no es un cambio de datos
+export const esDelEquipo = (almacen, clave) => almacen === 'kv' && KV_DEL_EQUIPO.includes(clave);
 
 export function crearStore(db) {
   const oyentes = [];

@@ -273,3 +273,65 @@ def test_nombre_de_un_miembro_de_zip_con_el_dato(tmp_path, excel, capsys):
     codigo, salida = _correr(excel, repo, capsys)
     assert codigo == 1
     assert 'paquete.zip!' in salida and 'miembro con el dato' in salida
+
+
+# ---------------------------------------------------------------- llaves de GitHub
+# La llave con forma válida se arma en tiempo de ejecución: este archivo no contiene el patrón.
+LLAVE_FORMA = 'github_' + 'pat_' + 'A' * 40
+LLAVE_CLASICA = 'gh' + 'p_' + 'B' * 36
+
+
+def _codigo_con(token):
+    from tools import nube
+    return nube.armar_codigo('dueno/datos', token, bytes(range(32)))
+
+
+def _correr_llaves(excel, repo, capsys, *extra):
+    codigo = v.main([excel, '--raiz', repo, *extra])
+    salida = capsys.readouterr().out
+    for llave in (LLAVE_FORMA, LLAVE_CLASICA, 'AAAAAAAAAA'):
+        assert llave not in salida, 'la salida nunca debe traer la llave'
+    return codigo, salida
+
+
+def test_llave_en_archivo_versionado(tmp_path, excel, capsys):
+    repo = _repo(tmp_path, {'a.js': f'x\nconst t = "{LLAVE_FORMA}";\n'})
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 1 and 'a.js:2 (llave)' in salida
+
+
+def test_llave_clasica_en_archivo_versionado(tmp_path, excel, capsys):
+    repo = _repo(tmp_path, {'a.js': f'const t = "{LLAVE_CLASICA}";\n'})
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 1 and 'a.js:1 (llave)' in salida
+
+
+def test_llave_dentro_de_un_codigo_hisn1(tmp_path, excel, capsys):
+    repo = _repo(tmp_path, {'a.txt': 'ver\n' + _codigo_con(LLAVE_FORMA) + '\n'})
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 1 and 'a.txt:2 (llave)' in salida
+
+
+def test_llave_solo_en_un_commit_viejo(tmp_path, excel, capsys):
+    repo = _repo(tmp_path, {'viejo.md': f'{LLAVE_FORMA}\n', 'ok.md': 'nada\n'}, commit=True)
+    subprocess.run(['git', 'rm', '-q', 'viejo.md'], cwd=repo, check=True)
+    subprocess.run(['git', *GIT_ID, 'commit', '-q', '-m', 'quitar'], cwd=repo, check=True)
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 1 and 'historial viejo.md (blob' in salida and '(llave)' in salida
+    codigo, _ = _correr_llaves(excel, repo, capsys, '--no-historial')
+    assert codigo == 0
+
+
+def test_fixture_con_llave_ficticia_no_cuenta(tmp_path, excel, capsys):
+    ruta = os.path.join(os.path.dirname(__file__), '..', 'fixtures', 'nube_codigo.txt')
+    with open(ruta, 'rb') as f:
+        datos = f.read()
+    repo = _repo(tmp_path, {'tests/fixtures/nube_codigo.txt': datos})
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 0 and '0 coincidencias' in salida
+
+
+def test_llave_clasica_en_medio_de_una_palabra_no_cuenta(tmp_path, excel, capsys):
+    repo = _repo(tmp_path, {'a.js': 'const t = "high' + 's_' + 'C' * 36 + '";\n'})
+    codigo, salida = _correr_llaves(excel, repo, capsys)
+    assert codigo == 0 and '0 coincidencias' in salida

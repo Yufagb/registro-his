@@ -4,12 +4,16 @@
 # Busca en: los archivos versionados (también dentro de .xlsx/.zip y en texto UTF-16), sus rutas,
 # y con --historial (activado por defecto) todo blob alcanzable desde cualquier ref y todos los
 # mensajes de commit.
+# También cuenta como hallazgo (tipo llave, solo ubicación) toda llave de GitHub, suelta o dentro de un
+# código de conexión HISN1.
 # Imprime solo cantidades y ubicaciones (ruta:línea, blob). Nunca imprime el DNI ni el nombre
 # encontrados; si el dato está en la ruta misma, la ruta se reemplaza por su blob.
 # Código de salida: 0 sin coincidencias, 1 con coincidencias, 2 si el Excel no dio ningún dato
 # (nada que buscar: no se puede dar el visto bueno).
 import argparse
+import base64
 import io
+import json
 import os
 import re
 import subprocess
@@ -37,6 +41,9 @@ RE_DIGITOS = re.compile(r'(?<!\d)\d+(?!\d)')
 # DNI dentro de un texto, con espacios o guiones opcionales: "DNI: 70 123-456"
 RE_DNI_TEXTO = re.compile(r'(?<![\d])\d(?:[ \-]?\d){7}(?![\d])')
 RE_FECHA = re.compile(r'^\d{1,2}[ \-]\d{1,2}[ \-]\d{4}$')
+# llaves de GitHub (clásicas y de grano fino) y códigos de conexión HISN1.<P>.<S> que las llevan dentro
+RE_LLAVE = re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{30,}')
+RE_CODIGO = re.compile(r'HISN1\.([A-Za-z0-9_-]+)\.[0-9a-f]{8}')
 RE_UNICODE = re.compile(r'\\u([0-9a-fA-F]{4})')
 TEXTO_UNICODE = ('.js', '.mjs', '.cjs', '.json', '.webmanifest')
 CIFRADOS = ('.hisp',)
@@ -182,6 +189,31 @@ class Buscador:
         return sorted(hallazgos)
 
 
+# ---------------------------------------------------------------- llaves de GitHub
+
+def _token_del_codigo(p):
+    try:
+        d = json.loads(base64.urlsafe_b64decode(p + '=' * (-len(p) % 4)).decode('utf-8'))
+        t = d.get('t') if isinstance(d, dict) else None
+        return t if isinstance(t, str) else ''
+    except (ValueError, RecursionError):
+        return ''
+
+
+def llaves_en_texto(texto):
+    """Números de línea con una llave de GitHub, suelta o dentro de un código HISN1. Nunca devuelve la llave."""
+    lineas = set()
+    for nlinea, linea in enumerate(texto.splitlines() or [''], 1):
+        if RE_LLAVE.search(linea):
+            lineas.add(nlinea)
+            continue
+        for m in RE_CODIGO.finditer(linea):
+            if RE_LLAVE.search(_token_del_codigo(m.group(1))):
+                lineas.add(nlinea)
+                break
+    return sorted(lineas)
+
+
 # ---------------------------------------------------------------- lectura de archivos
 
 def _decodificar(datos, nombre):
@@ -228,6 +260,8 @@ def revisar_bytes(buscador, datos, nombre, donde, hallazgos, sin_buscar):
         return
     for nlinea, tipo in buscador.en_texto(texto):
         hallazgos.append((f'{donde}:{nlinea}', tipo))
+    for nlinea in llaves_en_texto(texto):
+        hallazgos.append((f'{donde}:{nlinea}', 'llave'))
 
 
 def etiqueta_de(buscador, ruta, enmascarada, hallazgos):
@@ -323,6 +357,8 @@ def buscar_historial(raiz, buscador, ya_revisados):
         sha, _, cuerpo = reg.partition('\0')
         for nlinea, tipo in buscador.en_texto(cuerpo):
             hallazgos.append((f'mensaje del commit {sha[:10]}, línea {nlinea}', tipo))
+        for nlinea in llaves_en_texto(cuerpo):
+            hallazgos.append((f'mensaje del commit {sha[:10]}, línea {nlinea}', 'llave'))
     return hallazgos, sin_buscar, len(nuevos)
 
 

@@ -1,6 +1,7 @@
 // Pestaña "Pacientes": lista con filtros, ficha, familia, importación del Excel de HC y exportación.
 import { parsearHojasHC, fusionarPadron, nuevoPaciente, normalizarNombre } from '../padron.js';
 import { edadHIS } from '../edad.js';
+import { esDelEquipo } from '../store.js';
 import { fechaDeISO } from '../fecha.js';
 import { norm } from '../codigos.js';
 import { toast, download } from './atenciones.js';
@@ -299,7 +300,8 @@ export async function iniciarPacientes({ store, nuevaAtencionDe }) {
   function refrescar() { renderSectores(); renderLista(); renderDifs(); }
   // cambios hechos en otra pantalla (atenciones, respaldo)
   let pendiente = null;
-  store.onCambio((almacen) => {
+  store.onCambio((almacen, clave) => {
+    if (esDelEquipo(almacen, clave)) return; // handle del respaldo, conexión y estado de la nube
     clearTimeout(pendiente);
     pendiente = setTimeout(async () => {
       try {

@@ -56,6 +56,18 @@
     <span><b>Hace más de una semana que no guardas un respaldo.</b> Guárdalo para no perder tus atenciones.</span><span class="sp"></span>
     <button class="btn sm" id="btnRespaldoSemana">Guardar respaldo</button>
   </div>
+  <div class="aviso warn" id="avisoNubeLlave" hidden>
+    <span><b>⚠ La copia en la nube está detenida:</b> la llave fue rechazada o venció. Pide un código nuevo a quien te dio el código y pégalo en "Cambiar código".</span>
+  </div>
+  <div class="aviso warn" id="avisoNubePendiente" hidden>
+    <span><b>⚠ Hay cambios sin subir a la nube desde hace más de un día.</b> Conéctate a internet y pulsa "Subir ahora".</span><span class="sp"></span>
+    <button class="btn pri sm" id="btnNubeSubirAviso">Subir ahora</button>
+  </div>
+  <div class="aviso warn" id="avisoNubeDistinta" hidden>
+    <span><b>⚠ En la nube hay una copia que no salió de esta laptop.</b> No se subirá nada hasta que elijas.</span><span class="sp"></span>
+    <button class="btn pri sm" id="btnNubeRecuperarAviso">Recuperar de la nube</button>
+    <button class="btn sm" id="btnNubeReemplazar">Reemplazar la nube con lo de esta laptop</button>
+  </div>
 </div>
 
 <div class="panel" id="panel-atenciones">
@@ -86,6 +98,12 @@
       </div>
       <div class="hint" id="respaldoEstado" style="margin-top:6px"></div>
       <div class="hint" id="lastBackup" style="margin-top:6px"></div>
+      <div class="hint" id="nubeEstado" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="btnNubeConectar" type="button">Conectar con la nube</button>
+        <button class="btn" id="btnNubeSubir" type="button" hidden>Subir ahora</button>
+        <button class="btn" id="btnNubeRecuperar" type="button" hidden>Recuperar de la nube</button>
+      </div>
     </section>
   </aside>
 
@@ -217,6 +235,16 @@
     <div id="cfgCopias"></div>
   </div>
   <div class="df"><span class="hint" id="cfgVersion" style="margin-right:auto"></span><a class="btn" href="LEEME.html" target="_blank" rel="noopener" id="lnkGuia" style="text-decoration:none">Guía de uso</a><button class="btn" id="btnInstalador" type="button">Cargar instalador</button><button class="btn pri" data-close>Listo</button></div>
+</dialog>
+<!-- ===== Conectar con la nube ===== -->
+<dialog id="nubeDlg">
+  <div class="dh"><b>Conectar con la nube</b><button class="btn sm" data-close type="button">Cerrar</button></div>
+  <div class="db">
+    <p>Pega el código de conexión que te enviaron.</p>
+    <label class="f">Código de conexión<input type="text" id="nubeCodigo" autocomplete="off" spellcheck="false" autocapitalize="off" style="-webkit-text-security:disc"></label>
+    <p id="nubeDlgError" role="alert" style="font-weight:600;color:var(--bad,#b00020)"></p>
+  </div>
+  <div class="df"><button class="btn pri" id="nubeDlgOk" type="button">Conectar</button></div>
 </dialog>
 <!-- ===== Cargar instalador ===== -->
 <dialog id="instDlg">

@@ -211,3 +211,23 @@ test('al esconder o cerrar la ventana se escribe sin esperar los 2 s', async () 
     await app.cerrar();
   }
 });
+
+test('guardar el estado de la nube (claves del equipo) no reescribe el respaldo automático', async () => {
+  const app = await abrirApp(conArchivoFalso);
+  try {
+    const { page } = app;
+    await page.click('#btnRespaldoAuto');
+    await page.waitForFunction(() => document.querySelector('#respaldoEstado').textContent.includes('activo'));
+    await page.waitForFunction(() => window.__escrituras.length > 0);
+    await page.waitForTimeout(2500);
+    const n = await page.evaluate(() => window.__escrituras.length);
+    await page.evaluate(async () => {
+      await window.HIS.store.kv.set('nubeEstado', { huella: 'x', partes: {} });
+      await window.HIS.store.kv.set('configInstalador', { estab: 'Prueba' });
+    });
+    await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(() => window.__escrituras.length), n);
+  } finally {
+    await app.cerrar();
+  }
+});

@@ -45,7 +45,7 @@ function archivos(dir) {
 
 test('VERSION y CAMBIOS de sw.js coinciden con js/version.js', () => {
   const { ctx } = cargarSW();
-  assert.equal(VERSION, '2026.12.1');
+  assert.equal(VERSION, '2026.12.2');
   assert.equal(typeof CAMBIOS, 'string');
   assert.equal(ctx.VERSION, VERSION);
   assert.equal(ctx.CAMBIOS, CAMBIOS);

@@ -114,4 +114,12 @@ with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('modelos.json', dj(modelos))
 with open('tests/fixtures/instalador_viejo.hisp', 'wb') as f:
     f.write(cifrar(buf.getvalue(), PASS))
+
+# ---- nube_codigo.txt y nube_parte.bin: compatibilidad cruzada JS/Python del respaldo en la nube ----
+from tools import nube
+K_NUBE = bytes(range(32))
+with open('tests/fixtures/nube_codigo.txt', 'w', encoding='utf-8', newline='') as f:
+    f.write(nube.armar_codigo('dueno/datos', 'llave-de-prueba-0123456789', K_NUBE))
+with open('tests/fixtures/nube_parte.bin', 'wb') as f:
+    f.write(nube.cifrar(K_NUBE, {'pacientes': [{'id': 'p1', 'nombre': 'Prueba Uno, Ana'}], 'ñ': 'año'}))
 print('ok')

@@ -1,6 +1,7 @@
 // Pestaña "Atenciones": calendario, resumen, formulario, lista y Excel.
 // Portado de Registro HIS.html; los datos viven en IndexedDB a través del Store.
 import { edadHIS } from '../edad.js';
+import { esDelEquipo } from '../store.js';
 import { crearCatalogo, norm } from '../codigos.js';
 import { nuevoPaciente, normalizarNombre, esErrataDeNombre } from '../padron.js';
 import { buildXlsx, MESES } from '../excel-his.js';
@@ -499,7 +500,8 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
 
   // cambios hechos fuera de esta pantalla (otra pestaña de la app, respaldo, padrón)
   let pendiente = null;
-  store.onCambio(() => {
+  store.onCambio((almacen, clave) => {
+    if (esDelEquipo(almacen, clave)) return; // handle del respaldo, conexión y estado de la nube
     clearTimeout(pendiente);
     pendiente = setTimeout(() => { recargar().then(refreshAll).catch(() => {}); }, 30);
   });

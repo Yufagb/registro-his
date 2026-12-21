@@ -5,6 +5,7 @@ import { VERSION, CAMBIOS } from '../version.js';
 import { iniciarAtenciones, toast } from './atenciones.js';
 import { iniciarPacientes } from './pacientes.js';
 import { iniciarRespaldo } from './respaldo.js';
+import { iniciarNube } from './nube.js';
 import { iniciarInstalador } from './instalar.js';
 import { iniciarManual } from './manual.js';
 import { iniciarClinica } from './clinica.js';
@@ -109,6 +110,8 @@ async function iniciar() {
   // almacenamiento persistente: si el navegador lo niega, aviso que no se cierra
   pedirPersistencia().then((r) => { if (r === 'negada') $('avisoPersistencia').hidden = false; });
   await iniciarRespaldo({ store });
+  // la nube es opcional: si falla al arrancar, la app abre igual
+  await iniciarNube({ store }).catch((e) => console.error('nube:', e && e.message));
   await iniciarInstalador({ store, aplicarPadron: pac.aplicarPadron });
 
   window.HIS.listo = true;

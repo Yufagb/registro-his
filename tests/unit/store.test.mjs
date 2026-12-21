@@ -333,6 +333,21 @@ test('restaurarCopia reemplaza exactamente pacientes, atenciones, config y kv; n
   assert.deepEqual(await s.archivos.get('dosis'), [{ nombre: 'X' }], 'archivos no cambia');
 });
 
+test('nubeConexion es de este equipo: no viaja en el respaldo y sobrevive a restaurarCopia', async () => {
+  const s = await nuevo();
+  await s.pacientes.guardar({ id: 'p1', nombre: 'Prueba Uno, Ana' });
+  await s.copia('punto de control');
+  const id = (await s.copias()).at(-1).id;
+  await s.kv.set('nubeConexion', { token: 'x' });
+  await s.kv.set('nubeEstado', { huella: 'h' });
+  const r = await s.exportarRespaldo();
+  assert.equal('nubeConexion' in r.kv, false);
+  assert.equal('nubeEstado' in r.kv, false);
+  await s.restaurarCopia(id);
+  assert.deepEqual(await s.kv.get('nubeConexion'), { token: 'x' });
+  assert.deepEqual(await s.kv.get('nubeEstado'), { huella: 'h' });
+});
+
 test('restaurarCopia toma antes una copia del estado actual y avisa el cambio', async () => {
   const s = await nuevo();
   await s.copia('vieja');

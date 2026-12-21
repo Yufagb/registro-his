@@ -1,6 +1,7 @@
 // Respaldos: descarga manual, restauración (v1/v2), respaldo automático a un archivo
 // (File System Access API) y recordatorio semanal cuando el automático no está disponible.
 import { toast, download } from './atenciones.js';
+import { esDelEquipo } from '../store.js';
 
 const $ = (id) => document.getElementById(id);
 const ESPERA_MS = 2000;           // la escritura espera 2 s sin cambios
@@ -10,6 +11,11 @@ const ETIQUETAS_CFG = {
   imprimirSello: 'Escribir el sello', sello1: 'Sello línea 1', sello2: 'Sello línea 2', sello3: 'Sello línea 3',
   defFin: 'Financiador', defEtnia: 'Etnia', defDist: 'Distrito', defCP: 'Centro poblado',
 };
+// frase del aviso tras cargar un respaldo (también tras recuperar de la nube)
+export function textoConfigNoAplicada(claves) {
+  const no = (claves || []).map((k) => ETIQUETAS_CFG[k] || k);
+  return no.length ? ` No se cambiaron estos datos generales porque ya los escribiste en este equipo: ${no.join(', ')}.` : '';
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fechaHora = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }); };
 const cuenta = (d) => ({ p: Array.isArray(d?.pacientes) ? d.pacientes.length : 0, a: Array.isArray(d?.atenciones) ? d.atenciones.length : 0 });
@@ -85,8 +91,8 @@ export async function iniciarRespaldo({ store }) {
   window.addEventListener('pagehide', vaciar);
 
   store.onCambio((almacen, clave) => {
-    // anotar la fecha o el handle no es un cambio de datos: no provoca otra escritura
-    if (almacen === 'kv' && (clave === 'ultimoRespaldo' || clave === 'respaldoHandle')) return;
+    // anotar la fecha o una clave del equipo (handle, nube) no es un cambio de datos: no provoca otra escritura
+    if ((almacen === 'kv' && clave === 'ultimoRespaldo') || esDelEquipo(almacen, clave)) return;
     rev++;
     if (handle) programar();
   });
@@ -114,9 +120,7 @@ export async function iniciarRespaldo({ store }) {
     if (!confirm(`Se cargarán ${n} atenciones del respaldo. Lo que ya está en este equipo no se borra (si un registro está en los dos, se queda el más nuevo). ¿Continuar?`)) return;
     try {
       const r = await store.importarRespaldo(obj);
-      const no = (r.configNoAplicada || []).map((k) => ETIQUETAS_CFG[k] || k);
-      toast(`Respaldo cargado: ${r.atenciones} atenciones, ${r.pacientes} pacientes.`
-        + (no.length ? ` No se cambiaron estos datos generales porque ya los escribiste en este equipo: ${no.join(', ')}.` : ''));
+      toast(`Respaldo cargado: ${r.atenciones} atenciones, ${r.pacientes} pacientes.` + textoConfigNoAplicada(r.configNoAplicada));
     } catch { toast('Ese archivo no es un respaldo válido'); }
   };
 

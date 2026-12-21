@@ -73,3 +73,20 @@ export async function guardarAtencion(page, { nombre, dni = '', cod = 'J00X', se
 
 export const atenciones = (page) => page.evaluate(() => window.HIS.store.atenciones.todas());
 export const pacientes = (page) => page.evaluate(() => window.HIS.store.pacientes.todos());
+
+// Opción `antes` para abrirApp: enruta https://api.github.com/** al repositorio falso (en memoria).
+// Con la misma `falso` se pueden abrir dos perfiles que comparten el mismo "repositorio".
+export function conGitHubFalso(falso) {
+  return {
+    antes: (context) => context.route('https://api.github.com/**', async (route) => {
+      const req = route.request();
+      let r;
+      try {
+        r = await falso.fetch(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() ?? undefined });
+      } catch { await route.abort('failed'); return; } // sin red: la petición falla como en un corte real
+      const cabeceras = {};
+      r.headers.forEach((v, k) => { cabeceras[k] = v; });
+      await route.fulfill({ status: r.status, headers: cabeceras, body: Buffer.from(await r.arrayBuffer()) });
+    }),
+  };
+}
