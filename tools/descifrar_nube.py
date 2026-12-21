@@ -3,6 +3,8 @@
 # Pide el código de conexión con entrada oculta. Con --clon lee los .bin de esa carpeta; sin él los
 # baja de GitHub. Imprime solo cantidades y la fecha del índice.
 import argparse
+import base64
+import binascii
 import getpass
 import json
 import os
@@ -28,13 +30,32 @@ def _dentro(ruta, carpeta):
         return False
 
 
-def _bajar(abrir_url, d, nombre):
+def _pedir_json(abrir_url, d, camino):
     req = urllib.request.Request(
-        f"https://api.github.com/repos/{d['repo']}/contents/{nombre}",
+        f"https://api.github.com/repos/{d['repo']}/{camino}",
         headers={'Authorization': f"Bearer {d['token']}", 'X-GitHub-Api-Version': '2022-11-28',
-                 'Accept': 'application/vnd.github.raw+json'})
+                 'Accept': 'application/vnd.github+json'})
     with abrir_url(req, timeout=30) as r:
-        return r.read()
+        return json.loads(r.read())
+
+
+def _bajar(abrir_url, d, nombre):
+    """Baja un archivo byte a byte. La API de contenidos devuelve alterados los binarios pequeños
+    (los "convierte" a texto, también en bruto): de ella solo se toma el sha, y los bytes salen
+    del objeto git."""
+    try:
+        sha = _pedir_json(abrir_url, d, f'contents/{nombre}')['sha']
+        if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{40,64}', sha):
+            raise ValueError(nombre)
+        blob = _pedir_json(abrir_url, d, f'git/blobs/{sha}')
+        if blob.get('encoding') != 'base64':
+            raise ValueError(nombre)
+        datos = base64.b64decode(blob['content'], validate=False)
+        if blob.get('size') != len(datos):
+            raise ValueError(nombre)
+        return datos
+    except (KeyError, TypeError, AttributeError, binascii.Error, json.JSONDecodeError):
+        raise ValueError(nombre) from None
 
 
 class _Incoherente(Exception):

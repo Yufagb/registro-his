@@ -1,5 +1,7 @@
 # Pruebas de tools/codigo_nube.py y tools/descifrar_nube.py. Sin portapapeles ni red reales.
 # La llave con forma válida se arma en la prueba para que este archivo no contenga el patrón.
+import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -141,33 +143,51 @@ def test_salida_dentro_del_repositorio_o_existente(tmp_path, capsys):
     capsys.readouterr()
 
 
-def test_descarga_sin_clon(tmp_path, capsys):
-    cifrados = _archivos()
-    pedidas = []
+class _Resp:
+    def __init__(self, b):
+        self.b = b
 
-    class Resp:
-        def __init__(self, b):
-            self.b = b
+    def read(self):
+        return self.b
 
-        def read(self):
-            return self.b
+    def __enter__(self):
+        return self
 
-        def __enter__(self):
-            return self
+    def __exit__(self, *a):
+        return False
 
-        def __exit__(self, *a):
-            return False
+
+def _github_falso(cifrados, pedidas=None, falta=None):
+    """Como el GitHub real: /contents da el sha y un contenido ALTERADO (binario "convertido" a
+    texto); los bytes exactos solo salen de /git/blobs/<sha>."""
+    shas = {hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest(): b for b in cifrados.values()}
+    base = f'https://api.github.com/repos/{REPO}/'
 
     def abrir(req, *a, **kw):
         assert kw.get('timeout') == 30
-        pedidas.append(req)
+        if pedidas is not None:
+            pedidas.append(req)
         url = req.full_url
-        pref = f'https://api.github.com/repos/{REPO}/contents/'
-        assert url.startswith(pref)
-        ruta = url[len(pref):]
-        if ruta == '':
-            return Resp(json.dumps([{'name': n, 'type': 'file'} for n in cifrados]).encode())
-        return Resp(cifrados[ruta])
+        assert url.startswith(base)
+        camino = url[len(base):]
+        if camino.startswith('contents/'):
+            nombre = camino[len('contents/'):]
+            if nombre == falta or nombre not in cifrados:
+                raise urllib.error.HTTPError(url, 404, 'Not Found', {}, io.BytesIO())
+            b = cifrados[nombre]
+            alterado = b.decode('latin-1').encode('utf-8')
+            return _Resp(json.dumps({'sha': hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest(), 'size': len(b),
+                                     'encoding': 'base64', 'content': base64.b64encode(alterado).decode()}).encode())
+        assert camino.startswith('git/blobs/')
+        b = shas[camino[len('git/blobs/'):]]
+        return _Resp(json.dumps({'encoding': 'base64', 'size': len(b),
+                                 'content': base64.encodebytes(b).decode()}).encode())
+    return abrir
+
+
+def test_descarga_sin_clon(tmp_path, capsys):
+    pedidas = []
+    abrir = _github_falso(_archivos(), pedidas)
 
     sal = tmp_path / 'r.json'
     codigo = descifrar_nube.main(['--salida', str(sal)], pedir=lambda m: CODIGO, abrir_url=abrir)
@@ -180,8 +200,8 @@ def test_descarga_sin_clon(tmp_path, capsys):
         h = {k.lower(): v for k, v in req.header_items()}
         assert h['authorization'] == f'Bearer {LLAVE}'
         assert h['x-github-api-version'] == '2022-11-28'
-    assert any({k.lower(): v for k, v in r2.header_items()}.get('accept') == 'application/vnd.github.raw+json'
-               for r2 in pedidas)
+    assert any('/git/blobs/' in r2.full_url for r2 in pedidas)
+    assert not any('raw' in {k.lower(): v for k, v in r2.header_items()}.get('accept', '') for r2 in pedidas)
 
 
 def test_unir_tolera_partes_ausentes():
@@ -299,26 +319,7 @@ def test_portapapeles_con_tildes(capsys):
 
 
 def test_parte_anunciada_que_da_404_es_copia_a_medias(tmp_path, capsys):
-    cifrados = _archivos()
-
-    class Resp:
-        def __init__(self, b):
-            self.b = b
-
-        def read(self):
-            return self.b
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-    def abrir(req, *a, **kw):
-        ruta = req.full_url.rsplit('/', 1)[-1]
-        if ruta == 'p.bin':
-            raise urllib.error.HTTPError(req.full_url, 404, 'Not Found', {}, io.BytesIO())
-        return Resp(cifrados[ruta])
+    abrir = _github_falso(_archivos(), falta='p.bin')
 
     sal = tmp_path / 'r.json'
     assert descifrar_nube.main(['--salida', str(sal)], pedir=lambda m: CODIGO, abrir_url=abrir) == 1

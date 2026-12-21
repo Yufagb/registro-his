@@ -24,6 +24,7 @@ export function crearRepoFalso({ repo = 'dueno/datos', token = 'llave-de-prueba-
 
   const falso = {
     archivos: new Map(),
+    blobs: new Map(), // sha -> bytes; como en git, los objetos viejos siguen existiendo
     llamadas: [],
     sinRed: false,
     llaveRechazada: false,
@@ -44,7 +45,8 @@ export function crearRepoFalso({ repo = 'dueno/datos', token = 'llave-de-prueba-
       else if (camino.startsWith(`${prefijo}/contents/`)) {
         ruta = camino.slice(`${prefijo}/contents/`.length).split('/').map(decodeURIComponent).join('/');
       }
-      falso.llamadas.push({ metodo, ruta: ruta ?? camino });
+      const esBlob = metodo === 'GET' && camino.startsWith(`${prefijo}/git/blobs/`);
+      if (!esBlob) falso.llamadas.push({ metodo, ruta: ruta ?? camino });
 
       if (falso.fallarEn !== null && metodo === 'PUT' && ruta === falso.fallarEn) {
         falso.fallarEn = null;
@@ -56,6 +58,17 @@ export function crearRepoFalso({ repo = 'dueno/datos', token = 'llave-de-prueba-
       if (falso.limite) {
         return json(403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0', 'retry-after': '60' });
       }
+      if (esBlob) {
+        // Objeto git: el único camino que entrega los bytes exactos.
+        const pedido = camino.slice(`${prefijo}/git/blobs/`.length);
+        // primero el archivo vigente con ese sha (las pruebas dañan sus bytes a mano); si no, el objeto viejo
+        const bytes = [...falso.archivos.values()].find((x) => x.sha === pedido)?.bytes ?? falso.blobs.get(pedido);
+        if (!bytes) return json(404, { message: 'Not Found' });
+        return json(200, {
+          sha: pedido, size: bytes.length, encoding: 'base64',
+          content: Buffer.from(bytes).toString('base64').replace(/(.{60})/g, '$1\n'),
+        });
+      }
       if (ruta === null) return json(404, { message: 'Not Found' });
 
       if (ruta === '') {
@@ -65,14 +78,17 @@ export function crearRepoFalso({ repo = 'dueno/datos', token = 'llave-de-prueba-
       if (metodo === 'GET') {
         const a = falso.archivos.get(ruta);
         if (!a) return json(404, { message: 'Not Found' });
+        // Como el GitHub real con binarios pequeños: el contenido llega "convertido a texto"
+        // (aquí, de Latin-1 a UTF-8), también en bruto. Solo sha y size son de fiar.
+        const alterado = Buffer.from(Buffer.from(a.bytes).toString('latin1'), 'utf8');
         const raw = String(cab.get('accept') || '').includes('vnd.github.raw');
         if (raw) {
-          return new Response(a.bytes, {
+          return new Response(alterado, {
             status: 200, headers: { ...CORS, 'content-type': 'application/vnd.github.raw; charset=utf-8' },
           });
         }
         const grande = a.bytes.length > 1024 * 1024;
-        const b64 = Buffer.from(a.bytes).toString('base64').replace(/(.{60})/g, '$1\n');
+        const b64 = alterado.toString('base64').replace(/(.{60})/g, '$1\n');
         return json(200, {
           type: 'file', name: ruta.split('/').pop(), path: ruta, sha: a.sha, size: a.bytes.length,
           content: grande ? '' : b64, encoding: grande ? 'none' : 'base64',
@@ -97,6 +113,7 @@ export function crearRepoFalso({ repo = 'dueno/datos', token = 'llave-de-prueba-
         const bytes = new Uint8Array(Buffer.from(limpio, 'base64'));
         const sha = shaGit(bytes);
         falso.archivos.set(ruta, { bytes, sha });
+        falso.blobs.set(sha, bytes);
         return json(actual ? 200 : 201, { content: { path: ruta, sha }, commit: { sha: nuevoSha() } });
       }
 

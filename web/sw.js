@@ -1,6 +1,6 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.2';
+const VERSION = '2026.12.3';
 const CAMBIOS = 'Guardado automático en la nube: una copia cifrada de tus datos se sube sola cuando hay internet.';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.

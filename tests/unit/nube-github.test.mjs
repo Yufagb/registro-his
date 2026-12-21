@@ -101,7 +101,7 @@ test('archivo de 1,5 MB se lee completo e igual', async () => {
   assert.equal(r.sha, sha);
   assert.equal(r.bytes.length, bytes.length);
   assert.ok(Buffer.from(r.bytes).equals(Buffer.from(bytes)));
-  assert.ok(f.llamadas.filter((l) => l.metodo === 'GET' && l.ruta === 'g.bin').length === 2);
+  assert.ok(f.llamadas.filter((l) => l.metodo === 'GET' && l.ruta === 'g.bin').length === 1);
 });
 
 test('bytes 0-255 hacen ida y vuelta', async () => {
@@ -177,11 +177,41 @@ test('un 200 sano con base64 correcto sigue leyéndose', async () => {
   assert.deepEqual([...(await gh.leer('p.bin')).bytes], [1, 2, 3]);
 });
 
-test('cuerpo raw de tamaño distinto al declarado -> otro', async () => {
+test('objeto git de tamaño distinto al declarado -> otro', async () => {
   let n = 0;
   const fetch = async () => (++n === 1
-    ? new Response(JSON.stringify({ sha: 'abc', encoding: 'none', content: '', size: 5 }), { status: 200 })
-    : new Response(new Uint8Array([1, 2]), { status: 200 }));
+    ? new Response(JSON.stringify({ sha: 'abc', size: 5 }), { status: 200 })
+    : new Response(JSON.stringify({ sha: 'abc', encoding: 'base64', content: 'AQI=', size: 2 }), { status: 200 }));
+  assert.equal(await tipoDe(ghCon(fetch).leer('p.bin')), 'otro');
+});
+
+test('el contenido se toma del objeto git y no de la respuesta de contenidos', async () => {
+  // GitHub devuelve alterados los binarios pequeños en /contents (los "convierte" a texto).
+  const pedidas = [];
+  let n = 0;
+  const fetch = async (url) => { pedidas.push(String(url)); return (++n === 1
+    ? new Response(JSON.stringify({ sha: 'abc', encoding: 'base64', content: '5KGJ', size: 3 }), { status: 200 })
+    : new Response(JSON.stringify({ sha: 'abc', encoding: 'base64', content: 'AQID', size: 3 }), { status: 200 })); };
+  const r = await ghCon(fetch).leer('p.bin');
+  assert.deepEqual([...r.bytes], [1, 2, 3]);
+  assert.deepEqual(pedidas, [
+    'https://api.github.com/repos/dueno/datos/contents/p.bin',
+    'https://api.github.com/repos/dueno/datos/git/blobs/abc',
+  ]);
+});
+
+test('bytes que GitHub alteraría como texto llegan intactos', async () => {
+  const { gh } = nuevo();
+  const bytes = new Uint8Array([0x48, 0x49, 0x53, 0x43, 0x31, 0xcd, 0x94, 0x87, 0x8c, 0xff, 0x00, 0x80]);
+  await gh.escribir('indice.bin', bytes, null);
+  assert.deepEqual([...(await gh.leer('indice.bin')).bytes], [...bytes]);
+});
+
+test('el objeto git no existe -> otro', async () => {
+  let n = 0;
+  const fetch = async () => (++n === 1
+    ? new Response(JSON.stringify({ sha: 'abc', size: 3 }), { status: 200 })
+    : new Response('{}', { status: 404 }));
   assert.equal(await tipoDe(ghCon(fetch).leer('p.bin')), 'otro');
 });
 
@@ -191,8 +221,8 @@ test('fallo de red al leer el cuerpo -> red', async () => {
   assert.equal(await tipoDe(ghCon(async () => ({ ...cuerpoRoto, status: 201 })).escribir('p.bin', new Uint8Array([1]), null)), 'red');
   let n = 0;
   const fetch = async () => (++n === 1
-    ? new Response(JSON.stringify({ sha: 'abc', encoding: 'none', content: '', size: 5 }), { status: 200 })
-    : { status: 200, headers: new Headers(), arrayBuffer: async () => { throw new TypeError('terminated'); } });
+    ? new Response(JSON.stringify({ sha: 'abc', size: 5 }), { status: 200 })
+    : cuerpoRoto);
   assert.equal(await tipoDe(ghCon(fetch).leer('p.bin')), 'red');
 });
 

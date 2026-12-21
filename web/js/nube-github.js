@@ -116,24 +116,19 @@ export function crearGitHub({ repo, token, fetch = globalThis.fetch, limiteMs = 
       });
       if (d === null) return null;
       if (!d || typeof d !== 'object' || typeof d.sha !== 'string') throw new ErrorNube('otro', 200);
-      const tamano = typeof d.size === 'number' ? d.size : null;
+      // El contenido NO se toma de esta respuesta: la API de contenidos adivina una codificación de
+      // texto y devuelve los binarios pequeños alterados (también con Accept raw). El objeto git
+      // (blob) sí llega byte a byte, así que de aquí solo salen el sha y el tamaño.
+      const b = await pedir(`${urlRepo}/git/blobs/${encodeURIComponent(d.sha)}`, { method: 'GET', headers: cabeceras() }, async (r, conTope) => {
+        if (r.status !== 200) throw errorDe(r, false);
+        return json(r, conTope);
+      });
+      if (!b || typeof b !== 'object' || b.encoding !== 'base64' || typeof b.content !== 'string') throw new ErrorNube('otro', 200);
       let bytes;
-      if (d.encoding === 'base64' && typeof d.content === 'string' && !(d.content === '' && d.size > 0)) {
-        try { bytes = deBase64(d.content); } catch { throw new ErrorNube('otro', 200); }
-      } else if (d.encoding === 'none' || (d.encoding === 'base64' && d.content === '' && d.size > 0)) {
-        // Más de 1 MB (o contenido vacío con tamaño): se pide el cuerpo en bruto.
-        bytes = await pedir(urlArchivo(ruta), { method: 'GET', headers: cabeceras('application/vnd.github.raw+json') }, async (r2, conTope) => {
-          if (r2.status === 404) return null;
-          if (r2.status !== 200) throw errorDe(r2, false);
-          let buf;
-          try { buf = await conTope(r2.arrayBuffer()); } catch { throw new ErrorNube('red'); }
-          return new Uint8Array(buf);
-        });
-        if (bytes === null) return null;
-      } else {
-        throw new ErrorNube('otro', 200);
+      try { bytes = deBase64(b.content); } catch { throw new ErrorNube('otro', 200); }
+      for (const tamano of [d.size, b.size]) {
+        if (typeof tamano === 'number' && tamano !== bytes.length) throw new ErrorNube('otro', 200);
       }
-      if (tamano !== null && tamano !== bytes.length) throw new ErrorNube('otro', 200);
       return { bytes, sha: d.sha };
     },
 
