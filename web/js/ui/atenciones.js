@@ -27,9 +27,9 @@ export const MAX_FILAS = 9;
 export const labPendiente = (d) => (d.labPend || []).some((p, j) => p && !String((d.lab || [])[j] ?? '').trim());
 const CONFIRMAR_DESCARTE = 'Tienes una atención sin guardar. Si empiezas otra se perderá lo que escribiste.\n¿Continuar?';
 
-export function toast(t) {
+export function toast(t, ms = 3500) {
   const e = $('toast'); e.textContent = t; e.style.display = 'block';
-  clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = 'none'; }, 3500);
+  clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = 'none'; }, ms);
 }
 export function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;

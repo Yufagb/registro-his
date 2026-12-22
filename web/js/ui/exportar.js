@@ -30,6 +30,10 @@ export function iniciarExportar({ recs, cfg, vista, porRevisar, toast, download 
       : plan.total === 0 ? 'No hay atenciones en esas fechas.'
         : plan.total === 1 ? 'Se exportará 1 atención.'
           : `Se exportarán ${plan.total} atenciones.` + (plan.partes.length > 1 ? ` Sale un archivo por cada mes (${plan.partes.length} meses).` : '');
+    // Chrome frena la segunda descarga hasta que se le da permiso: se avisa antes, porque la app no puede saberlo.
+    const archivos = plan.error ? 0 : plan.partes.length * (($('expPdf').checked ? 1 : 0) + ($('expExcel').checked ? 1 : 0));
+    $('expVarios').textContent = archivos > 1
+      ? `Bajarán ${archivos} archivos. Si Chrome pregunta "Descargar varios archivos", pulsa "Permitir".` : '';
   }
 
   $('btnExportar').onclick = () => {
@@ -75,7 +79,8 @@ export function iniciarExportar({ recs, cfg, vista, porRevisar, toast, download 
       }
     }
     dlg.close();
-    toast(`Listo: ${nombres.length} archivo(s) en Descargas — ${nombres.join(', ')}.`);
+    if (nombres.length > 1) toast(`Listo: ${nombres.length} archivos en Descargas — ${nombres.join(', ')}. Si falta alguno, pulsa «Permitir» en el aviso de Chrome, arriba a la izquierda.`, 12000);
+    else toast(`Listo: 1 archivo en Descargas — ${nombres[0]}.`);
   }
 
   $('expOk').onclick = async () => {

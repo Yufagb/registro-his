@@ -48,7 +48,7 @@ test('un día en Excel: nombre con la fecha y el paciente dentro', async () => {
     const t = await textosXlsx(ds[0]);
     assert.ok(t.some((v) => v.includes('Prueba Uno, Ana')) && t.includes('J00X'));
     assert.equal(await page.locator('#expDlg[open]').count(), 0, 'la ventana se cierra');
-    assert.match(await page.textContent('#toast'), /Listo: 1 archivo\(s\) en Descargas/);
+    assert.match(await page.textContent('#toast'), /Listo: 1 archivo en Descargas/);
   } finally { await app.cerrar(); }
 });
 
@@ -74,7 +74,7 @@ test('ambos: baja el Excel y el PDF con el mismo nombre', async () => {
     await guardarAtencion(page, ANA);
     const ds = await exportar(page, { excel: true, pdf: true });
     assert.deepEqual(nombres(ds), [`HIS ${HOY}.xlsx`, `HIS ${HOY}.pdf`]);
-    assert.match(await page.textContent('#toast'), /Listo: 2 archivo\(s\)/);
+    assert.match(await page.textContent('#toast'), /Listo: 2 archivos/);
   } finally { await app.cerrar(); }
 });
 
@@ -164,5 +164,21 @@ test('la ventana abre con el día y el mes que se ven y recuerda el formato eleg
     await page.click('#btnExportar');
     assert.deepEqual([await page.isChecked('#expPdf'), await page.isChecked('#expExcel')], [true, false]);
     assert.equal(MESES.length, 12);
+  } finally { await app.cerrar(); }
+});
+
+test('si van a bajar varios archivos avisa del permiso de Chrome; con uno solo no', async () => {
+  const app = await abrirApp();
+  try {
+    const { page } = app;
+    await guardarAtencion(page, ANA);
+    await page.click('#btnExportar');
+    assert.match(await page.textContent('#expVarios'), /Bajarán 2 archivos.*Descargar varios archivos.*Permitir/);
+    await page.uncheck('#expExcel');
+    assert.equal(await page.textContent('#expVarios'), '');
+    await page.check('#expExcel');
+    await page.click('#expOk');
+    await page.waitForFunction(() => /Listo: 2 archivo/.test(document.querySelector('#toast')?.textContent || ''));
+    assert.match(await page.textContent('#toast'), /Si falta alguno, pulsa «Permitir» en el aviso de Chrome/);
   } finally { await app.cerrar(); }
 });
