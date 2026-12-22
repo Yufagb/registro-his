@@ -70,11 +70,16 @@ test('EXTRAS no pisa una entrada existente', () => {
   assert.equal(c2.codeStatus('BBB2', []), 'ok');
 });
 
-test('EXTRAS_PROC: los 12 procedimientos de telemedicina salen en el buscador y valen con cualquier diagnóstico', async () => {
+test('EXTRAS_PROC: telemedicina, emergencia y heridas salen en el buscador y valen con cualquier diagnóstico', async () => {
   const { EXTRAS_PROC } = await import('../../web/js/codigos.js');
   assert.deepEqual(EXTRAS_PROC.map((e) => e[0]), [
     '99499.01', '99499.02', '99499.03', '99499.04', '99499.05', '99499.06',
-    '99499.07', '99499.08', '99499.09', '99499.10', '99499.11', '99499.12']);
+    '99499.07', '99499.08', '99499.09', '99499.10', '99499.11', '99499.12',
+    '99282', '97597', '15849']);
+  assert.deepEqual(cat.get('99282'), { c: '99282', d: 'Prioridad III (baja severidad)', kind: 'CPMS' });
+  assert.equal(cat.codeStatus('97597', ['S019']), 'proc');
+  assert.ok(cat.buscar('retiro de puntos').some((x) => x.c === '15849'));
+  assert.ok(cat.buscar('curacion').some((x) => x.c === '97597'));
   assert.deepEqual(cat.get('99499.08'), { c: '99499.08', d: 'Teleorientación síncrona', kind: 'CPMS' });
   assert.equal(cat.get('99499.10').d, 'Telemonitoreo');
   assert.equal(cat.codeStatus('99499.01', ['R51X']), 'proc');

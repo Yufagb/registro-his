@@ -31,6 +31,10 @@ export const EXTRAS_PROC = [
   ['99499.10', 'Telemonitoreo'],
   ['99499.11', 'Teleinterconsulta síncrona'],
   ['99499.12', 'Teleinterconsulta asíncrona'],
+  // Emergencia y heridas: códigos y nombres tal como los pasó la doctora.
+  ['99282', 'Prioridad III (baja severidad)'],
+  ['97597', 'Curación de herida'],
+  ['15849', 'Retiro de puntos'],
 ];
 
 export const norm = (s) =>
