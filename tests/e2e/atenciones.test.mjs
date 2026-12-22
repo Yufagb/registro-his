@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
-import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal } from './ayuda.mjs';
+import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal, exportar } from './ayuda.mjs';
 
 // Datos de prueba inventados.
 const ANA = { nombre: 'Prueba Uno, Ana', dni: '11111111', cod: 'J00X' };
@@ -141,14 +141,14 @@ test('un DNI de otro paciente muestra el aviso y no fusiona', async () => {
   }
 });
 
-test('"Excel del día" descarga un .xlsx con el paciente y el código en LADO1', async () => {
+test('Exportar el día en Excel descarga un .xlsx con el paciente y el código en LADO1', async () => {
   const app = await abrirApp();
   const dir = await carpetaTemporal('his-xlsx-');
   try {
     const { page } = app;
     page.on('dialog', (d) => d.accept());
     await guardarAtencion(page, ANA);
-    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#btnExcelDia')]);
+    const [descarga] = await exportar(page);
     assert.match(descarga.suggestedFilename(), /\.xlsx$/);
     const ruta = join(dir, 'dia.xlsx');
     await descarga.saveAs(ruta);

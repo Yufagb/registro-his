@@ -16,8 +16,7 @@
   <div class="mnav"><button id="mPrev" title="Mes anterior">‹</button><span id="mLabel"></span><button id="mNext" title="Mes siguiente">›</button></div>
   <div class="sp"></div>
   <button class="hbtn ghost" id="btnCfg">⚙ Datos generales</button>
-  <button class="hbtn ghost" id="btnExcelDia">Excel del día</button>
-  <button class="hbtn" id="btnExcelMes">Excel del mes</button>
+  <button class="hbtn" id="btnExportar">Exportar</button>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -235,6 +234,24 @@
     <div id="cfgCopias"></div>
   </div>
   <div class="df"><span class="hint" id="cfgVersion" style="margin-right:auto"></span><a class="btn" href="LEEME.html" target="_blank" rel="noopener" id="lnkGuia" style="text-decoration:none">Guía de uso</a><button class="btn" id="btnInstalador" type="button">Cargar instalador</button><button class="btn pri" data-close>Listo</button></div>
+</dialog>
+<!-- ===== Exportar ===== -->
+<dialog id="expDlg">
+  <div class="dh"><b>Exportar la hoja HIS</b><button class="btn sm" data-close type="button">Cerrar</button></div>
+  <div class="db">
+    <h3 class="exp-t">¿Qué fechas?</h3>
+    <div class="exp-op"><label><input type="radio" name="expModo" value="dia" checked> Un día</label><input type="date" id="expDia"></div>
+    <div class="exp-op"><label><input type="radio" name="expModo" value="mes"> Un mes</label><input type="month" id="expMes"></div>
+    <div class="exp-op"><label><input type="radio" name="expModo" value="rango"> Entre fechas</label><span>desde</span><input type="date" id="expDesde"><span>hasta</span><input type="date" id="expHasta"></div>
+    <h3 class="exp-t">¿En qué formato?</h3>
+    <div class="exp-op">
+      <label><input type="checkbox" id="expPdf"> PDF (para imprimir)</label>
+      <label><input type="checkbox" id="expExcel"> Excel</label>
+    </div>
+    <p class="hint" id="expCuenta" style="margin:14px 0 0"></p>
+    <p id="expError" role="alert" style="font-weight:600;color:var(--bad,#b00020);margin:6px 0 0"></p>
+  </div>
+  <div class="df"><button class="btn pri" id="expOk" type="button">Exportar</button></div>
 </dialog>
 <!-- ===== Conectar con la nube ===== -->
 <dialog id="nubeDlg">

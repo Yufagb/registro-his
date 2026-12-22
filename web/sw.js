@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.3';
-const CAMBIOS = 'Guardado automático en la nube: una copia cifrada de tus datos se sube sola cuando hay internet.';
+const VERSION = '2026.12.4';
+const CAMBIOS = 'Botón "Exportar": elige un día, un mes o un rango de fechas y baja la hoja HIS en PDF, en Excel o en ambos.';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';
@@ -21,6 +21,7 @@ const PRECACHE = [
   './js/dosis.js',
   './js/edad.js',
   './js/excel-his.js',
+  './js/exportar.js',
   './js/fecha.js',
   './js/gestacion.js',
   './js/instalador.js',
@@ -29,11 +30,14 @@ const PRECACHE = [
   './js/nube-partes.js',
   './js/nube.js',
   './js/padron.js',
+  './js/pdf-escritor.js',
+  './js/pdf-his.js',
   './js/store.js',
   './js/version.js',
   './js/ui/app.js',
   './js/ui/atenciones.js',
   './js/ui/clinica.js',
+  './js/ui/exportar.js',
   './js/ui/instalar.js',
   './js/ui/manual.js',
   './js/ui/nube.js',

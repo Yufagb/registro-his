@@ -1,6 +1,6 @@
 # Registro HIS
 
-Aplicación web instalable (PWA) para registrar las atenciones diarias y generar el Excel del formato HIS. Funciona sin internet una vez instalada.
+Aplicación web instalable (PWA) para registrar las atenciones diarias y generar la hoja del formato HIS en PDF o en Excel. Funciona sin internet una vez instalada.
 
 ## Qué contiene este repositorio
 

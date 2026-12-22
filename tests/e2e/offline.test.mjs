@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirApp, esperarApp, esperarSW, guardarAtencion, atenciones } from './ayuda.mjs';
+import { abrirApp, esperarApp, esperarSW, guardarAtencion, atenciones, exportar } from './ayuda.mjs';
 import { VERSION, CAMBIOS } from '../../web/js/version.js';
 
 const ANA = { nombre: 'Prueba Uno, Ana', dni: '11111111', cod: 'J00X' };
@@ -53,10 +53,10 @@ test('sin conexión: después de la primera carga la app abre y la atención sig
     assert.match(await page.textContent('header.top h1'), /Registro/);
     await page.waitForFunction((n) => document.querySelector('#tbody').textContent.includes(n), ANA.nombre);
     assert.equal((await atenciones(page)).length, 1);
-    // el Excel también se arma sin conexión
+    // el Excel y el PDF también se arman sin conexión
     page.on('dialog', (d) => d.accept());
-    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#btnExcelDia')]);
-    assert.match(descarga.suggestedFilename(), /\.xlsx$/);
+    const descargas = await exportar(page, { pdf: true, excel: true });
+    assert.deepEqual(descargas.map((d) => d.suggestedFilename().split('.').pop()), ['xlsx', 'pdf']);
   } finally {
     await app.cerrar();
   }

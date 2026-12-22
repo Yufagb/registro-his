@@ -1,10 +1,11 @@
-// Pestaña "Atenciones": calendario, resumen, formulario, lista y Excel.
+// Pestaña "Atenciones": calendario, resumen, formulario y lista. Exportar vive en exportar.js.
 // Portado de Registro HIS.html; los datos viven en IndexedDB a través del Store.
 import { edadHIS } from '../edad.js';
 import { esDelEquipo } from '../store.js';
 import { crearCatalogo, norm } from '../codigos.js';
 import { nuevoPaciente, normalizarNombre, esErrataDeNombre } from '../padron.js';
-import { buildXlsx, MESES } from '../excel-his.js';
+import { MESES } from '../excel-his.js';
+import { iniciarExportar } from './exportar.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s.charAt(0) + s.slice(1).toLowerCase();
@@ -482,21 +483,11 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   });
   function refreshAll() { clinica.actualizar(); refreshHeader(); renderCal(); renderStats(); renderList(); renderChips(); paintSeg($('viewSeg'), ui.view); }
 
-  // ================= Excel =================
-  async function exportar(scope) {
-    const { anio, mes } = ym(), c = state.cfg;
-    const rs = scope === 'dia' ? monthRecs().filter((r) => r.dia === ui.day) : monthRecs();
-    const label = scope === 'dia' ? `${pad(ui.day)}-${pad(mes)}-${anio}` : `${MESES[mes - 1]} ${anio}`;
-    if (!rs.length && !confirm(`No hay atenciones ${scope === 'dia' ? 'el día ' + ui.day : 'este mes'}. ¿Generar el formato en blanco?`)) return;
-    const rev = rs.filter(needsReview).length;
-    if (rev && !confirm(`${rev} atención(es) tienen códigos por revisar (no capitados o no encontrados).\n¿Generar el Excel igual?`)) return;
-    const { blob, forms } = await buildXlsx(rs, { ...c, anio, mes });
-    const name = `HIS ${label}${c.estab ? ' - ' + c.estab : ''}.xlsx`;
-    download(blob, name);
-    toast(`Excel listo: ${name} (${forms} formato(s), ${rs.length} atenciones). Ábrelo desde las descargas.`);
-  }
-  $('btnExcelMes').onclick = () => exportar('mes').catch((e) => { console.error(e); toast('Error al generar el Excel: ' + e.message); });
-  $('btnExcelDia').onclick = () => exportar('dia').catch((e) => { console.error(e); toast('Error al generar el Excel: ' + e.message); });
+  // ================= Exportar (PDF / Excel) =================
+  iniciarExportar({
+    recs: () => state.recs, cfg: () => state.cfg, vista: () => ({ ...ym(), dia: ui.day }),
+    porRevisar: needsReview, toast, download,
+  });
 
   // cambios hechos fuera de esta pantalla (otra pestaña de la app, respaldo, padrón)
   let pendiente = null;

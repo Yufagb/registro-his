@@ -90,3 +90,32 @@ export function conGitHubFalso(falso) {
     }),
   };
 }
+
+// Abre la ventana "Exportar", elige fechas y formato, pulsa Exportar y devuelve las descargas en orden.
+// modo: 'dia' | 'mes' | 'rango'. Las fechas que no se pasan quedan como las propone la ventana.
+// esperadas: cuántas descargas esperar (por defecto, una por formato marcado).
+export async function exportar(page, { modo = 'dia', pdf = false, excel = true, dia, mes, desde, hasta, esperadas } = {}) {
+  await page.click('#btnExportar');
+  await page.waitForSelector('#expDlg[open]');
+  if (dia) await page.fill('#expDia', dia);
+  if (mes) await page.fill('#expMes', mes);
+  if (desde) await page.fill('#expDesde', desde);
+  if (hasta) await page.fill('#expHasta', hasta);
+  await page.check(`input[name="expModo"][value="${modo}"]`);
+  await page.setChecked('#expPdf', pdf);
+  await page.setChecked('#expExcel', excel);
+  const n = esperadas ?? (pdf ? 1 : 0) + (excel ? 1 : 0);
+  const descargas = [];
+  const alBajar = (d) => descargas.push(d);
+  page.on('download', alBajar);
+  try {
+    await page.click('#expOk');
+    const fin = Date.now() + 20000;
+    while (descargas.length < n) {
+      if (Date.now() > fin) throw new Error(`se esperaban ${n} descargas y llegaron ${descargas.length}`);
+      await page.waitForTimeout(50);
+    }
+    if (n === 0) await page.waitForTimeout(700); // margen para comprobar que no baja nada
+  } finally { page.off('download', alBajar); }
+  return descargas;
+}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFile, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal } from './ayuda.mjs';
+import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal, exportar } from './ayuda.mjs';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
 const HISP = 'tests/fixtures/instalador_falso.hisp';
@@ -268,7 +268,7 @@ test('C9: un laboratorio {RN|RP} del paquete queda vacío, con pista, por revisa
       await window.HIS.store.atenciones.guardar({ ...x, id: 'vieja', dx: [{ cod: '85018', desc: 'Vieja', tipo: 'D', lab: ['{RN|RP}', '{X}', 'ok'] }] });
     });
     await page.click('#viewSeg [data-v="dia"]');
-    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#btnExcelDia')]);
+    const [descarga] = await exportar(page);
     const wb = XLSX.read(await readFile(await descarga.path()));
     const textos = wb.SheetNames.flatMap((n) => Object.entries(wb.Sheets[n]).filter(([k]) => !k.startsWith('!')).map(([, c]) => String(c.v ?? '')));
     assert.ok(textos.includes('ok'), 'el Excel trae los laboratorios escritos');

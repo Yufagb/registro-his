@@ -39,7 +39,8 @@ class Sheet {
     row.insertBefore(c, before); return c;
   }
   reset(ref) { const c = this.cell(ref); while (c.firstChild) c.removeChild(c.firstChild); c.removeAttribute('t'); return c; }
-  tEl(text) { const t = this.el('t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = text; return t; }
+  // Los caracteres de control (p. ej. el salto de línea que pega Word) no son válidos en XML: dañarían la hoja entera.
+  tEl(text) { const t = this.el('t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = String(text).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, ' '); return t; }
   str(ref, v) {
     if (v === undefined || v === null || v === '') return;
     const s = String(v);
@@ -109,23 +110,38 @@ export function toBlocks(recs) {
   });
   return out;
 }
-// atenciones: registros del día o del mes, ya ordenados. cfg: datos generales + {anio, mes}.
-export async function buildXlsx(recs, cfg) {
-  const { T, MS, MAP, SIDES } = plantilla();
-  const blocks = toBlocks(recs), forms = [];
+// Las hojas ya llenas, en el orden en que van al libro: de aquí salen tanto el Excel como el PDF.
+// atenciones: registros ya ordenados. cfg: datos generales + {anio, mes}.
+// Devuelve { hojas: [{ name, area, xml }], forms }.
+export function armarHojas(recs, cfg) {
+  const { MS, MAP, SIDES } = plantilla();
+  const blocks = toBlocks(recs), forms = [], hojas = [];
   for (let i = 0; i < Math.max(1, blocks.length); i += 25) forms.push(blocks.slice(i, i + 25));
-  const zip = new JSZip(), names = [];
-  const z = { file: (n, d, o) => zip.file(n, d, { createFolders: false, ...o }) };
   forms.forEach((fb, fi) => {
     SIDES.forEach((side, k) => {
-      const n = names.length + 1, src = n > 1 ? side.xml.replace(/ tabSelected="1"/g, '') : side.xml;
+      const src = hojas.length ? side.xml.replace(/ tabSelected="1"/g, '') : side.xml;
       const sh = new Sheet(src, MS); fillHeader(sh, side, cfg, MAP);
       const mine = fb.slice(k ? 12 : 0, k ? 25 : 12);
       for (let i = 0; i < side.n; i++) fillBlock(sh, side.first + 4 * i, mine[i], cfg);
-      z.file(`xl/worksheets/sheet${n}.xml`, sh.xml());
-      names.push({ name: forms.length > 1 ? `${side.name} (${fi + 1})` : side.name, area: side.area });
+      hojas.push({ name: forms.length > 1 ? `${side.name} (${fi + 1})` : side.name, area: side.area, xml: sh.xml() });
     });
   });
+  return { hojas, forms: forms.length };
+}
+// Estilos y tema de la plantilla (texto XML): el PDF los necesita para dibujar igual que el Excel.
+export function partesPlantilla() {
+  const { T } = plantilla();
+  return { styles: T.parts.styles, theme: T.parts.theme };
+}
+export async function buildXlsx(recs, cfg) {
+  const { hojas, forms } = armarHojas(recs, cfg);
+  return { blob: await empaquetarXlsx(hojas), forms };
+}
+export async function empaquetarXlsx(names) {
+  const { T } = plantilla();
+  const zip = new JSZip();
+  const z = { file: (n, d, o) => zip.file(n, d, { createFolders: false, ...o }) };
+  names.forEach((h, i) => z.file(`xl/worksheets/sheet${i + 1}.xml`, h.xml));
   const N = names.length, X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   z.file('xl/workbook.xml', `${X}<workbook xmlns="${NS}" xmlns:r="${RNS}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${names.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${names.map((s, i) => `<definedName name="_xlnm.Print_Area" localSheetId="${i}">'${s.name}'!${s.area}</definedName>`).join('')}</definedNames><calcPr calcId="191029"/></workbook>`);
   z.file('xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${PKG}">${names.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${N + 1}" Type="${RNS}/styles" Target="styles.xml"/><Relationship Id="rId${N + 2}" Type="${RNS}/theme" Target="theme/theme1.xml"/></Relationships>`);
@@ -133,5 +149,5 @@ export async function buildXlsx(recs, cfg) {
   z.file('[Content_Types].xml', `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${OV('/xl/workbook.xml', 'spreadsheetml.sheet.main+xml')}${names.map((s, i) => OV(`/xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet+xml')).join('')}${OV('/xl/styles.xml', 'spreadsheetml.styles+xml')}${OV('/xl/theme/theme1.xml', 'theme+xml')}</Types>`);
   z.file('_rels/.rels', `${X}<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
   z.file('xl/styles.xml', T.parts.styles); z.file('xl/theme/theme1.xml', T.parts.theme);
-  return { blob: await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' }), forms: forms.length };
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
 }

@@ -136,3 +136,10 @@ nav.tabs button.on{background:var(--card);color:var(--brand);font-weight:700}
 .tabla-dosis td,.tabla-dosis th{vertical-align:top}
 .tabla-dosis tr.sinverif{background:var(--warn-bg)}
 .med-item{padding:6px 0;border-bottom:1px solid var(--line)}
+
+/* ventana Exportar */
+.exp-t{font-size:14px;margin:14px 0 8px}
+.exp-t:first-child{margin-top:0}
+.exp-op{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.exp-op label{display:flex;align-items:center;gap:6px;min-width:130px;cursor:pointer}
+.exp-op input{width:auto}
