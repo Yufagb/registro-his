@@ -22,7 +22,7 @@ export async function iniciarHistorial({ store, toast }) {
     sucio = false;
   }
 
-  const sePuedeRestaurar = (e) => e.tipo === 'atencion' && e.accion === 'borro' && e.antes && !existentes.has(e.refId);
+  const sePuedeRestaurar = (e) => e.tipo === 'atencion' && e.accion === 'borro' && e.antes && e.antes.id && Array.isArray(e.antes.dx) && !existentes.has(e.refId);
 
   function pintar() {
     const lista = ordenarYFiltrar(entradas, $('histBuscar').value);

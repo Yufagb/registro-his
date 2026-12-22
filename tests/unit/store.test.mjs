@@ -510,3 +510,16 @@ test('historial: una base de la versión anterior se abre y gana el almacén nue
   await s.atenciones.borrar('a1');
   assert.equal((await s.historial.todas()).length, 1);
 });
+
+test('historial: no se restaura una línea de borrado sin id o sin diagnósticos (respaldo dañado)', async () => {
+  const s = await nuevo();
+  const base = { formato: 'registroHIS', version: 2, pacientes: [], atenciones: [] };
+  const linea = (id, antes) => ({ id, ts: '2026-12-01T00:00:00.000Z', tipo: 'atencion', accion: 'borro', refId: antes.id, titulo: 'X', antes });
+  await s.importarRespaldo({ ...base, historial: [linea('sinId', { id: '', dx: [] }), linea('sinDx', { id: 'a7' }), linea('buena', { id: 'a8', dx: [] })] });
+  await assert.rejects(() => s.historial.restaurar('sinId'), /no se puede restaurar/);
+  await assert.rejects(() => s.historial.restaurar('sinDx'), /no se puede restaurar/);
+  assert.equal((await s.atenciones.todas()).length, 0);
+  await s.historial.restaurar('buena');
+  assert.deepEqual((await s.atenciones.todas()).map((a) => a.id), ['a8']);
+  await s.importarRespaldo(await s.exportarRespaldo()); // el respaldo propio sigue siendo válido
+});

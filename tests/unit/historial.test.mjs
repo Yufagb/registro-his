@@ -33,7 +33,7 @@ test('textoDe y cambiosTexto: frases que se entienden', () => {
   assert.equal(textoDe(entradaRegistro('atencion', null, AT, M)), 'Se registró la atención de Prueba Uno, Ana · atención del 22/12/2026.');
   assert.equal(textoDe({ tipo: 'paciente', accion: 'edito', titulo: 'Prueba Dos, Luis' }), 'Se editó el paciente Prueba Dos, Luis.');
   assert.equal(textoDe({ tipo: 'atencion', accion: 'restauro', titulo: 'X' }), 'Se restauró la atención de X.');
-  assert.equal(textoDe({ tipo: 'operacion', accion: 'padron', datos: { pacientes: 1 } }), 'Se cargaron 1 paciente del padrón.');
+
   assert.equal(textoDe({ tipo: 'operacion', accion: 'nube', datos: { pacientes: 3, atenciones: 1 } }), 'Se recuperó de la nube una copia con 3 pacientes y 1 atención.');
   assert.equal(textoDe({ tipo: 'operacion', accion: 'copia', datos: { motivo: 'antes de borrar una atención', pacientes: 2, atenciones: 5 } }),
     'Se restauró la copia interna "antes de borrar una atención": 2 pacientes y 5 atenciones.');
@@ -75,4 +75,16 @@ test('fechaHora: en formato de 12 horas', () => {
   assert.equal(fechaHora(d.toISOString()), '21/12/2026 9:51 p. m.');
   assert.equal(fechaHora(new Date(2026, 0, 5, 0, 7).toISOString()), '05/01/2026 12:07 a. m.');
   assert.equal(fechaHora('nada'), '');
+});
+
+// ---------- hallazgos de la revisión ----------
+test('una línea dañada no rompe la lista: los cambios que no son objetos se ignoran', () => {
+  const rota = { id: 'x', ts: '2026-12-01T00:00:00.000Z', tipo: 'atencion', accion: 'edito', titulo: 'X', cambios: [null, 'texto', { campo: 'dni', antes: '1', despues: '2' }] };
+  assert.deepEqual(cambiosTexto(rota), ['DNI: 1 → 2']);
+  assert.deepEqual(ordenarYFiltrar([rota], 'dni').map((e) => e.id), ['x']);
+});
+test('el turno tiene nombre legible y un solo paciente del padrón va en singular', () => {
+  assert.deepEqual(cambiosTexto({ cambios: [{ campo: 'turno', antes: '', despues: 'T' }] }), ['Turno: (vacío) → T']);
+  assert.equal(textoDe({ tipo: 'operacion', accion: 'padron', datos: { pacientes: 1 } }), 'Se cargó 1 paciente del padrón.');
+  assert.equal(textoDe({ tipo: 'operacion', accion: 'padron', datos: { pacientes: 3 } }), 'Se cargaron 3 pacientes del padrón.');
 });

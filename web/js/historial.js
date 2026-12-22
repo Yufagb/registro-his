@@ -8,7 +8,7 @@ const ETIQUETAS = {
   sexo: 'Sexo', peso: 'Peso', talla: 'Talla', hb: 'Hb', pc: 'Perímetro cefálico', pab: 'Perímetro abdominal',
   fhb: 'Fecha últ. Hb', fur: 'Fecha últ. regla', estab: 'Establecimiento', serv: 'Servicio',
   dia: 'Día', mes: 'Mes', anio: 'Año', dx: 'Diagnósticos', pacienteId: 'Paciente',
-  parentesco: 'Parentesco', telefono: 'Teléfono', obs: 'Observaciones', origen: 'Origen', labPend: 'Laboratorio por elegir',
+  turno: 'Turno', parentesco: 'Parentesco', telefono: 'Teléfono', obs: 'Observaciones', origen: 'Origen', labPend: 'Laboratorio por elegir',
 };
 const dos = (n) => String(n).padStart(2, '0');
 const esObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -76,7 +76,7 @@ export function textoDe(e) {
     const d = esObj(e.datos) ? e.datos : {};
     const n = (x, uno, varios) => `${x || 0} ${x === 1 ? uno : varios}`;
     switch (e.accion) {
-      case 'padron': return `Se cargaron ${n(d.pacientes, 'paciente', 'pacientes')} del padrón.`;
+      case 'padron': return `${d.pacientes === 1 ? 'Se cargó' : 'Se cargaron'} ${n(d.pacientes, 'paciente', 'pacientes')} del padrón.`;
       case 'respaldo': return `Se cargó un respaldo con ${n(d.pacientes, 'paciente', 'pacientes')} y ${n(d.atenciones, 'atención', 'atenciones')}.`;
       case 'nube': return `Se recuperó de la nube una copia con ${n(d.pacientes, 'paciente', 'pacientes')} y ${n(d.atenciones, 'atención', 'atenciones')}.`;
       case 'copia': return `Se restauró la copia interna "${d.motivo || ''}": ${n(d.pacientes, 'paciente', 'pacientes')} y ${n(d.atenciones, 'atención', 'atenciones')}.`;
@@ -88,7 +88,7 @@ export function textoDe(e) {
 
 // Los cambios de una edición, en líneas: "DNI: 123 → 456".
 export const cambiosTexto = (e) =>
-  (Array.isArray(e && e.cambios) ? e.cambios : []).map((c) => `${etiqueta(c.campo)}: ${valorTexto(c.campo, c.antes)} → ${valorTexto(c.campo, c.despues)}`);
+  (Array.isArray(e && e.cambios) ? e.cambios : []).filter(esObj).map((c) => `${etiqueta(c.campo)}: ${valorTexto(c.campo, c.antes)} → ${valorTexto(c.campo, c.despues)}`);
 
 // "21/12/2026 9:51 p. m." en la hora de la laptop.
 export function fechaHora(iso) {

@@ -236,3 +236,12 @@ test('turnos: se elige en el formulario, se recuerda para la siguiente y al expo
     assert.equal(distintas, true);
   } finally { await app.cerrar(); }
 });
+
+test('turnos: solo se ofrecen mañana y tarde, en el formulario y en los datos generales', async () => {
+  const app = await abrirApp();
+  try {
+    const { page } = app;
+    assert.deepEqual(await page.locator('[data-p="turno"] button').allTextContents(), ['M', 'T']);
+    assert.deepEqual(await page.locator('[data-cfg="turno"] button').allTextContents(), ['M', 'T']);
+  } finally { await app.cerrar(); }
+});

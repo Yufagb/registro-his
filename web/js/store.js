@@ -99,7 +99,7 @@ export function crearStore(db) {
       const res = await db.transaccion(['atenciones', 'historial'], 'readwrite', async (t) => {
         const hs = t.objectStore('historial'), st = t.objectStore('atenciones');
         const e = await db.pr(hs.get(entradaId));
-        if (!e || e.tipo !== 'atencion' || e.accion !== 'borro' || !esObj(e.antes) || typeof e.antes.id !== 'string') return { error: 'esa línea no se puede restaurar' };
+        if (!e || e.tipo !== 'atencion' || e.accion !== 'borro' || !esObj(e.antes) || typeof e.antes.id !== 'string' || !e.antes.id || !Array.isArray(e.antes.dx)) return { error: 'esa línea no se puede restaurar' };
         if (await db.pr(st.get(e.antes.id))) return { error: 'esa atención ya existe' };
         const rec = { ...e.antes, actualizado: ahora() };
         st.put(rec);

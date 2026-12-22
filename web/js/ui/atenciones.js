@@ -422,7 +422,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
       else { rec.id = crypto.randomUUID(); rec.ts = Date.now(); }
       await store.atenciones.guardar(rec);
       ui.day = rec.dia;
-      ui.turno = rec.turno;
+      if (!editando) ui.turno = rec.turno; // editar una atención vieja no cambia el turno de las nuevas
       await recargar();
       toast(editando ? 'Atención actualizada' : `Atención guardada · día ${rec.dia}`);
       startNew(); refreshAll(); $('p_nombre').focus();
@@ -447,7 +447,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     $('tbody').innerHTML = rs.length ? rs.map((r) => {
       const cies = ciesDe(r.dx);
       return `<tr>
-      <td>${r.dia}${r.turno ? ` <span class="hint" title="Turno">${esc(r.turno)}</span>` : ''}</td><td>${esc(r.nombre)}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
+      <td>${esc(r.dia)}${r.turno ? ` <span class="hint" title="Turno">${esc(r.turno)}</span>` : ''}</td><td>${esc(r.nombre)}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
       <td>${r.dx.filter((d) => d.cod).map((d) => { const st = CAT.codeStatus(d.cod, cies); return `<span class="c">${esc(d.cod)}</span> ${esc(d.desc)} ${['nocap', 'bad', 'procWarn'].includes(st) ? TAGS[st] : ''}${labPendiente(d) ? TAGS.labPend : ''}`; }).join('<br>')}</td>
       <td style="white-space:nowrap"><button class="btn sm" data-ed="${esc(r.id)}">Editar</button> <button class="btn sm" data-rep="${esc(r.id)}" title="Nueva atención del mismo paciente">Repetir</button> <button class="btn sm danger" data-del="${esc(r.id)}">Borrar</button></td></tr>`;
     }).join('')
