@@ -75,7 +75,10 @@ test('EXTRAS_PROC: telemedicina, emergencia y heridas salen en el buscador y val
   assert.deepEqual(EXTRAS_PROC.map((e) => e[0]), [
     '99499.01', '99499.02', '99499.03', '99499.04', '99499.05', '99499.06',
     '99499.07', '99499.08', '99499.09', '99499.10', '99499.11', '99499.12',
-    '99282', '97597', '15849']);
+    '99285.01', '99284.01', '99282', '97597', '15849']);
+  assert.equal(cat.get('99285.01').d, 'Prioridad I (alta severidad, riesgo inmediato para la vida)');
+  assert.equal(cat.get('99284.01').d, 'Prioridad II (alta severidad, sin riesgo inmediato para la vida)');
+  assert.deepEqual(cat.buscar('prioridad').map((x) => x.c).sort(), ['99282', '99284.01', '99285.01']);
   assert.deepEqual(cat.get('99282'), { c: '99282', d: 'Prioridad III (baja severidad)', kind: 'CPMS' });
   assert.equal(cat.codeStatus('97597', ['S019']), 'proc');
   assert.ok(cat.buscar('retiro de puntos').some((x) => x.c === '15849'));

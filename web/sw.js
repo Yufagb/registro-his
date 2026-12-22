@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.6';
-const CAMBIOS = 'Códigos nuevos en el buscador: telemedicina (99499.01 al 99499.12), prioridad III (99282), curación de herida (97597) y retiro de puntos (15849).';
+const VERSION = '2026.12.7';
+const CAMBIOS = 'Códigos nuevos en el buscador: prioridad I (99285.01) y prioridad II (99284.01) de emergencia.';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';

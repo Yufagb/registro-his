@@ -32,6 +32,8 @@ export const EXTRAS_PROC = [
   ['99499.11', 'Teleinterconsulta síncrona'],
   ['99499.12', 'Teleinterconsulta asíncrona'],
   // Emergencia y heridas: códigos y nombres tal como los pasó la doctora.
+  ['99285.01', 'Prioridad I (alta severidad, riesgo inmediato para la vida)'],
+  ['99284.01', 'Prioridad II (alta severidad, sin riesgo inmediato para la vida)'],
   ['99282', 'Prioridad III (baja severidad)'],
   ['97597', 'Curación de herida'],
   ['15849', 'Retiro de puntos'],
