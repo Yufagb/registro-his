@@ -182,3 +182,23 @@ test('si van a bajar varios archivos avisa del permiso de Chrome; con uno solo n
     assert.match(await page.textContent('#toast'), /Si falta alguno, pulsa «Permitir» en el aviso de Chrome/);
   } finally { await app.cerrar(); }
 });
+
+test('un código de telemedicina se busca por nombre, no queda por revisar y llega al Excel', async () => {
+  const app = await abrirApp();
+  try {
+    const { page } = app;
+    const codigo = page.locator('#dxBox .cod').first();
+    await codigo.fill('teleorientacion');
+    await page.waitForFunction(() => /99499\.08/.test(document.querySelector('#dxBox .ac-list').textContent));
+    assert.match(await page.locator('#dxBox .ac-list').first().textContent(), /99499\.09/);
+    await guardarAtencion(page, { nombre: 'Prueba Tele, Ana', dni: '11111111', cod: '99499.08' });
+    const [rec] = await page.evaluate(() => window.HIS.store.atenciones.todas());
+    assert.equal(JSON.stringify(rec).includes('99499.08'), true);
+    const porRevisar = await page.evaluate(() => [...document.querySelectorAll('.kpi')].find((k) => k.textContent.includes('por revisar')).querySelector('b').textContent);
+    assert.equal(porRevisar, '0');
+    const [d] = await exportar(page, { pdf: false, excel: true });
+    const textos = await textosXlsx(d);
+    assert.ok(textos.includes('99499.08'), 'el código va en la hoja');
+    assert.ok(textos.some((t) => /Teleorientaci[oó]n s[ií]ncrona/i.test(t)), 'con su descripción');
+  } finally { await app.cerrar(); }
+});

@@ -69,3 +69,25 @@ test('EXTRAS no pisa una entrada existente', () => {
   assert.equal(c2.codeStatus('AAA1', []), 'nocap');
   assert.equal(c2.codeStatus('BBB2', []), 'ok');
 });
+
+test('EXTRAS_PROC: los 12 procedimientos de telemedicina salen en el buscador y valen con cualquier diagnóstico', async () => {
+  const { EXTRAS_PROC } = await import('../../web/js/codigos.js');
+  assert.deepEqual(EXTRAS_PROC.map((e) => e[0]), [
+    '99499.01', '99499.02', '99499.03', '99499.04', '99499.05', '99499.06',
+    '99499.07', '99499.08', '99499.09', '99499.10', '99499.11', '99499.12']);
+  assert.deepEqual(cat.get('99499.08'), { c: '99499.08', d: 'Teleorientación síncrona', kind: 'CPMS' });
+  assert.equal(cat.get('99499.10').d, 'Telemonitoreo');
+  assert.equal(cat.codeStatus('99499.01', ['R51X']), 'proc');
+  assert.equal(cat.codeStatus('99499.11', []), 'proc');
+  assert.equal(cat.buscar('99499').length, 12);
+  assert.equal(cat.buscar('99499')[0].c, '99499.01');
+  assert.ok(cat.buscar('telemonitoreo').some((x) => x.c === '99499.10'));
+  assert.ok(cat.buscar('teleorientacion').some((x) => x.c === '99499.09'), 'se encuentra sin tilde');
+});
+
+test('EXTRAS_PROC no pisa un procedimiento que ya trae el catálogo', () => {
+  const c2 = crearCatalogo([], [{ label: 'G', m: [['Z001', 'Z001']], procs: [['11111', 'ORIGINAL']] }], [], [['11111', 'OTRA'], ['22222', 'Nueva']]);
+  assert.equal(c2.get('11111').d, 'ORIGINAL');
+  assert.equal(c2.codeStatus('11111', ['A000']), 'procWarn', 'el del catálogo sigue con su regla');
+  assert.equal(c2.codeStatus('22222', ['A000']), 'proc');
+});

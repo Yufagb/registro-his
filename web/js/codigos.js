@@ -16,14 +16,33 @@ export const EXTRAS = [
   ['U262', 'EVALUACION Y ENTREGA DE RESULTADOS DE DIAGNOSTICO', 1],
 ];
 
+// Procedimientos que no vienen en la Regla 89 (cpms.js) y valen con cualquier diagnóstico.
+// Telemedicina: lista "Códigos CPMS / procedimientos" de los apuntes de la doctora. [codigo, descripcion].
+export const EXTRAS_PROC = [
+  ['99499.01', 'Teleconsulta en línea (síncrona)'],
+  ['99499.02', 'Teleecografía en línea'],
+  ['99499.03', 'Teleconsulta fuera de línea (asíncrona)'],
+  ['99499.04', 'Teleecografía + teleconsulta en línea'],
+  ['99499.05', 'Teleradiografía fuera de línea'],
+  ['99499.06', 'Teletomografía fuera de línea'],
+  ['99499.07', 'Telemamografía fuera de línea'],
+  ['99499.08', 'Teleorientación síncrona'],
+  ['99499.09', 'Teleorientación asíncrona'],
+  ['99499.10', 'Telemonitoreo'],
+  ['99499.11', 'Teleinterconsulta síncrona'],
+  ['99499.12', 'Teleinterconsulta asíncrona'],
+];
+
 export const norm = (s) =>
   String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-export function crearCatalogo(cie10, regla89, extras = EXTRAS) {
+export function crearCatalogo(cie10, regla89, extras = EXTRAS, extrasProc = EXTRAS_PROC) {
   const CODES = new Map();
   cie10.forEach(([c, d, k]) => CODES.set(c, { c, d, cap: !!k, kind: 'CIE' }));
   extras.forEach(([c, d, k]) => { if (!CODES.has(c)) CODES.set(c, { c, d, cap: !!k, kind: 'CIE' }); });
   regla89.forEach((g) => g.procs.forEach(([c, d]) => { if (!CODES.has(c)) CODES.set(c, { c, d, kind: 'CPMS' }); }));
+  const LIBRES = new Set(); // procedimientos propios: no dependen del diagnóstico
+  extrasProc.forEach(([c, d]) => { if (!CODES.has(c)) { CODES.set(c, { c, d, kind: 'CPMS' }); LIBRES.add(c); } });
   const SEARCH = [...CODES.values()].map((it) => ({ it, s: norm(it.c + ' ' + it.d) }));
 
   const forma = (it) => (it.kind === 'CPMS' ? { c: it.c, d: it.d, kind: 'CPMS' } : { c: it.c, d: it.d, kind: 'CIE', cap: it.cap });
@@ -41,7 +60,7 @@ export function crearCatalogo(cie10, regla89, extras = EXTRAS) {
     });
     return [...out.values()];
   }
-  const procOk = (cpms, cies) =>
+  const procOk = (cpms, cies) => LIBRES.has(cpms) ||
     regla89.some((g) => g.procs.some((p) => p[0] === cpms) && (g.m === 'ALL' || cies.some((c) => grpMatch(g, c))));
   // estado de un código: ok | nocap | proc | procWarn | bad
   function codeStatus(code, cies) {

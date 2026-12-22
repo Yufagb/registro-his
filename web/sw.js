@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.5';
-const CAMBIOS = 'Botón "Exportar": elige un día, un mes o un rango de fechas y baja la hoja HIS en PDF, en Excel o en ambos. Si Chrome pregunta si permite descargar varios archivos, pulsa Permitir.';
+const VERSION = '2026.12.6';
+const CAMBIOS = 'Códigos de telemedicina en el buscador: teleconsulta, teleorientación, telemonitoreo y teleinterconsulta (99499.01 al 99499.12).';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';
