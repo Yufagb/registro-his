@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6e4f">
+<script src="js/tema-inicio.js"></script>
 <title>Registro Diario HIS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -15,6 +16,7 @@
   <div><h1>Registro Diario de Atención (HIS)</h1><div class="sub" id="subTitle"></div></div>
   <div class="mnav"><button id="mPrev" title="Mes anterior">‹</button><span id="mLabel"></span><button id="mNext" title="Mes siguiente">›</button></div>
   <div class="sp"></div>
+  <button class="hbtn ghost" id="btnTema" type="button">🌙 Oscuro</button>
   <button class="hbtn ghost" id="btnCfg">⚙ Datos generales</button>
   <button class="hbtn" id="btnExportar">Exportar</button>
 </header>
@@ -24,6 +26,7 @@
   <button data-tab="pacientes">Pacientes</button>
   <button data-tab="manual">Manual</button>
   <button data-tab="dosis">Dosis</button>
+  <button data-tab="historial">Historial</button>
 </nav>
 
 <div class="avisos">
@@ -127,6 +130,7 @@
         <label class="f">Edad<input id="p_edad" type="number" min="0"></label>
         <label class="f">Unidad edad<span class="seg" data-p="edadU"><button data-v="A">Años</button><button data-v="M">Meses</button><button data-v="D">Días</button></span></label>
         <label class="f">Sexo<span class="seg" data-p="sexo"><button data-v="M">M</button><button data-v="F">F</button></span></label>
+        <label class="f">Turno<span class="seg" data-p="turno" title="M mañana · T tarde · N noche"><button data-v="M">M</button><button data-v="T">T</button><button data-v="N">N</button></span></label>
         <label class="f">Establecimiento<span class="seg" data-p="estab" title="N nuevo · C continuador · R reingresante"><button data-v="N">N</button><button data-v="C">C</button><button data-v="R">R</button></span></label>
         <label class="f">Servicio<span class="seg" data-p="serv" title="N nuevo · C continuador · R reingresante"><button data-v="N">N</button><button data-v="C">C</button><button data-v="R">R</button></span></label>
         <label class="f">Peso (kg)<input id="p_peso" inputmode="decimal"></label>
@@ -205,6 +209,20 @@
 </div>
 <div class="panel vacio" id="panel-manual" hidden><section class="card"><h2>Manual</h2><p class="hint">Próximamente.</p></section></div>
 <div class="panel vacio" id="panel-dosis" hidden><section class="card"><h2>Dosis</h2><p class="hint">Próximamente.</p></section></div>
+<div class="panel" id="panel-historial" hidden>
+<div class="layout1">
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" id="histTitulo">Historial</h2>
+      <input type="search" id="histBuscar" placeholder="Buscar por paciente, fecha o palabra" autocomplete="off" style="flex:1;min-width:180px;max-width:420px">
+    </div>
+    <p class="hint" style="margin:8px 0 0">Cada atención o paciente que se registra, edita o borra queda anotado aquí. Una atención borrada se puede restaurar.</p>
+    <p class="empty" id="histVacio" hidden></p>
+    <ul class="hist" id="histLista"></ul>
+    <button class="btn" id="histMas" hidden>Ver más</button>
+  </section>
+</div>
+</div>
 
 <!-- ===== Datos generales ===== -->
 <dialog id="cfgDlg">
@@ -250,7 +268,7 @@
     </div>
     <p class="hint" id="expCuenta" style="margin:14px 0 0"></p>
     <p class="hint" id="expVarios" style="margin:6px 0 0"></p>
-    <p id="expError" role="alert" style="font-weight:600;color:var(--bad,#b00020);margin:6px 0 0"></p>
+    <p id="expError" role="alert" style="font-weight:600;color:var(--err);margin:6px 0 0"></p>
   </div>
   <div class="df"><button class="btn pri" id="expOk" type="button">Exportar</button></div>
 </dialog>
@@ -260,7 +278,7 @@
   <div class="db">
     <p>Pega el código de conexión que te enviaron.</p>
     <label class="f">Código de conexión<input type="text" id="nubeCodigo" autocomplete="off" spellcheck="false" autocapitalize="off" style="-webkit-text-security:disc"></label>
-    <p id="nubeDlgError" role="alert" style="font-weight:600;color:var(--bad,#b00020)"></p>
+    <p id="nubeDlgError" role="alert" style="font-weight:600;color:var(--err)"></p>
   </div>
   <div class="df"><button class="btn pri" id="nubeDlgOk" type="button">Conectar</button></div>
 </dialog>

@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.7';
-const CAMBIOS = 'Códigos nuevos en el buscador: prioridad I (99285.01) y prioridad II (99284.01) de emergencia.';
+const VERSION = '2026.12.8';
+const CAMBIOS = 'Pestaña Historial (qué se registró, editó o borró, con Restaurar), turno por atención y un archivo por turno al exportar, modo oscuro, pantalla de teléfono y más códigos (emergencia y daños no transmisibles).';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';
@@ -24,6 +24,7 @@ const PRECACHE = [
   './js/exportar.js',
   './js/fecha.js',
   './js/gestacion.js',
+  './js/historial.js',
   './js/instalador.js',
   './js/nube-cifrado.js',
   './js/nube-github.js',
@@ -33,16 +34,19 @@ const PRECACHE = [
   './js/pdf-escritor.js',
   './js/pdf-his.js',
   './js/store.js',
+  './js/tema-inicio.js',
   './js/version.js',
   './js/ui/app.js',
   './js/ui/atenciones.js',
   './js/ui/clinica.js',
   './js/ui/exportar.js',
+  './js/ui/historial.js',
   './js/ui/instalar.js',
   './js/ui/manual.js',
   './js/ui/nube.js',
   './js/ui/pacientes.js',
   './js/ui/respaldo.js',
+  './js/ui/tema.js',
   './lib/cie10.js',
   './lib/cpms.js',
   './lib/jszip.min.js',

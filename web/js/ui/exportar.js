@@ -1,6 +1,6 @@
 // Ventana "Exportar": elegir un día, un mes o un rango, y bajar la hoja HIS en PDF, Excel o ambos.
 // El Excel y el PDF salen de las mismas hojas llenas (armarHojas), así no pueden decir cosas distintas.
-import { planExportacion, nombreArchivo } from '../exportar.js';
+import { planExportacion, nombreArchivo, TURNOS } from '../exportar.js';
 import { armarHojas, empaquetarXlsx, partesPlantilla } from '../excel-his.js';
 import { construirPdf } from '../pdf-his.js';
 
@@ -25,11 +25,17 @@ export function iniciarExportar({ recs, cfg, vista, porRevisar, toast, download 
 
   function pintarCuenta() {
     $('expError').textContent = '';
-    const plan = planExportacion(seleccion(), recs());
+    const plan = planExportacion(seleccion(), recs(), cfg().turno);
     $('expCuenta').textContent = plan.error ? ''
       : plan.total === 0 ? 'No hay atenciones en esas fechas.'
         : plan.total === 1 ? 'Se exportará 1 atención.'
-          : `Se exportarán ${plan.total} atenciones.` + (plan.partes.length > 1 ? ` Sale un archivo por cada mes (${plan.partes.length} meses).` : '');
+          : `Se exportarán ${plan.total} atenciones.`;
+    if (!plan.error && plan.total) {
+      const meses = new Set(plan.partes.map((x) => `${x.anio}-${x.mes}`)).size;
+      const turnos = [...new Set(plan.partes.map((x) => x.turno))].map((t) => TURNOS[t].toLowerCase());
+      if (meses > 1) $('expCuenta').textContent += ` Sale un archivo por cada mes (${meses} meses).`;
+      if (turnos.length > 1) $('expCuenta').textContent += ` Sale un archivo por cada turno (${turnos.join(' y ')}).`;
+    }
     // Chrome frena la segunda descarga hasta que se le da permiso: se avisa antes, porque la app no puede saberlo.
     const archivos = plan.error ? 0 : plan.partes.length * (($('expPdf').checked ? 1 : 0) + ($('expExcel').checked ? 1 : 0));
     $('expVarios').textContent = archivos > 1
@@ -57,7 +63,7 @@ export function iniciarExportar({ recs, cfg, vista, porRevisar, toast, download 
 
   async function exportar() {
     const pdf = $('expPdf').checked, excel = $('expExcel').checked;
-    const plan = planExportacion(seleccion(), recs());
+    const plan = planExportacion(seleccion(), recs(), cfg().turno);
     if (plan.error) { $('expError').textContent = plan.error; return; }
     if (!pdf && !excel) { $('expError').textContent = 'Marca PDF, Excel o los dos.'; return; }
     if (plan.total === 0 && !confirm('No hay atenciones en esas fechas. ¿Generar el formato en blanco?')) return;
@@ -71,7 +77,7 @@ export function iniciarExportar({ recs, cfg, vista, porRevisar, toast, download 
       download(blob, nombre); nombres.push(nombre);
     };
     for (const parte of plan.partes) {
-      const { hojas } = armarHojas(parte.recs, { ...c, anio: parte.anio, mes: parte.mes });
+      const { hojas } = armarHojas(parte.recs, { ...c, anio: parte.anio, mes: parte.mes, turno: parte.turno });
       if (excel) await bajar(await empaquetarXlsx(hojas), nombreArchivo(parte.etiqueta, c.estab, 'xlsx'));
       if (pdf) {
         const bytes = await construirPdf(hojas, partesPlantilla().styles);

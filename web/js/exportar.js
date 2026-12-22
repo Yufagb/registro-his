@@ -21,9 +21,16 @@ function etiqueta(anio, mes, d1, d2) {
   return `${fechaCorta(anio, mes, d1)} a ${fechaCorta(anio, mes, d2)}`;
 }
 
+// Turnos de la hoja HIS, en el orden en que salen los archivos.
+export const TURNOS = { M: 'Mañana', T: 'Tarde', N: 'Noche' };
+const turnoValido = (t) => (Object.hasOwn(TURNOS, t) ? t : null);
+
 // sel: { modo: 'dia', fecha } | { modo: 'mes', mes: 'AAAA-MM' } | { modo: 'rango', desde, hasta }
-// Devuelve { error } o { partes: [{ anio, mes, etiqueta, recs }], total }.
-export function planExportacion(sel, recs) {
+// turnoPorDefecto: el de los datos generales; vale para las atenciones que no tienen turno propio.
+// Devuelve { error } o { partes: [{ anio, mes, turno, etiqueta, recs }], total }: una parte por mes y turno.
+// El turno va en la etiqueta solo cuando sale más de un turno.
+export function planExportacion(sel, recs, turnoPorDefecto = 'M') {
+  const porDefecto = turnoValido(turnoPorDefecto) || 'M';
   let desde, hasta;
   if (sel.modo === 'dia') {
     desde = hasta = leerFecha(sel.fecha);
@@ -53,9 +60,16 @@ export function planExportacion(sel, recs) {
     if (!porMes.has(k)) porMes.set(k, tramo(f.anio, f.mes));
     porMes.get(k).recs.push(r);
   }
-  if (!porMes.size) return { partes: [tramo(desde.anio, desde.mes)], total: 0 };
-  const partes = [...porMes.keys()].sort((x, y) => x - y).map((k) => porMes.get(k));
-  partes.forEach((p) => p.recs.sort((x, y) => x.dia - y.dia || x.ts - y.ts));
+  if (!porMes.size) return { partes: [{ ...tramo(desde.anio, desde.mes), turno: porDefecto }], total: 0 };
+  const partes = [];
+  for (const k of [...porMes.keys()].sort((x, y) => x - y)) {
+    const mes = porMes.get(k);
+    for (const t of Object.keys(TURNOS)) {
+      const suyos = mes.recs.filter((r) => (turnoValido(r.turno) || porDefecto) === t);
+      if (suyos.length) partes.push({ ...mes, turno: t, recs: suyos.sort((x, y) => x.dia - y.dia || x.ts - y.ts) });
+    }
+  }
+  if (new Set(partes.map((x) => x.turno)).size > 1) for (const x of partes) x.etiqueta += ` - ${TURNOS[x.turno]}`;
   return { partes, total: partes.reduce((n, p) => n + p.recs.length, 0) };
 }
 

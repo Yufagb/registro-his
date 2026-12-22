@@ -128,7 +128,8 @@ test('onCambio recibe el almacén y la clave que cambió', async () => {
   await s.pacientes.guardar({ id: 'p' });
   await s.atenciones.guardar({ id: 'a' });
   await s.atenciones.borrar('a');
-  assert.deepEqual(vistos, [['kv', 'ultimoRespaldo'], ['kv', 'config'], ['pacientes', 'p'], ['atenciones', 'a'], ['atenciones', 'a']]);
+  assert.deepEqual(vistos.filter(([a]) => a !== 'historial'), [['kv', 'ultimoRespaldo'], ['kv', 'config'], ['pacientes', 'p'], ['atenciones', 'a'], ['atenciones', 'a']]);
+  assert.equal(vistos.filter(([a]) => a === 'historial').length, 3, 'cada cambio de datos deja su línea');
 });
 
 test('importar formato desconocido falla', async () => {
@@ -214,7 +215,7 @@ test('transaccion: fn que falla rechaza limpio, sin rechazo sin manejar', async 
 test('guardarVarios escribe pacientes sin marcarlos como editados en la app', async () => {
   const s = await nuevo();
   let avisos = 0;
-  s.onCambio(() => { avisos++; });
+  s.onCambio((almacen) => { if (almacen !== 'historial') avisos++; });
   await s.pacientes.guardarVarios([
     { id: 'a', nombre: 'A', editadoEnApp: false }, { id: 'b', nombre: 'B', editadoEnApp: false },
   ]);
@@ -253,10 +254,10 @@ test('versión nueva de la base en otra ventana: esta conexión se cierra y avis
   const avisos = [];
   const vieja = await abrirDB(idb, { alCambiarVersion: () => avisos.push('versionchange') });
   const bloqueos = [];
-  const nueva = await abrirDB(idb, { version: 2, alBloquear: (b) => bloqueos.push(b) });
+  const nueva = await abrirDB(idb, { version: 3, alBloquear: (b) => bloqueos.push(b) });
   assert.deepEqual(avisos, ['versionchange']);
   assert.deepEqual(bloqueos, [], 'la vieja se cerró sola: no hubo bloqueo');
-  assert.equal(nueva.raw.version, 2);
+  assert.equal(nueva.raw.version, 3);
   assert.throws(() => vieja.raw.transaction('kv', 'readonly'), (e) => e.name === 'InvalidStateError', 'la conexión vieja quedó cerrada');
   // la nueva sigue con sus datos y sus almacenes
   await nueva.put('kv', { k: 'x', v: 1 });
@@ -269,13 +270,13 @@ test('apertura bloqueada por otra ventana: avisa y termina cuando la otra se cie
   const otra = await new Promise((ok) => { const r = idb.open('registroHIS', 1); r.onsuccess = () => ok(r.result); });
   const bloqueos = [];
   let abierta = false;
-  const p = abrirDB(idb, { version: 2, alBloquear: (b) => bloqueos.push(b) }).then((d) => { abierta = true; return d; });
+  const p = abrirDB(idb, { version: 3, alBloquear: (b) => bloqueos.push(b) }).then((d) => { abierta = true; return d; });
   await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual(bloqueos, [true]);
   assert.equal(abierta, false);
   otra.close();
   const db = await p;
-  assert.equal(db.raw.version, 2);
+  assert.equal(db.raw.version, 3);
   assert.deepEqual(bloqueos, [true, false], 'al desbloquearse se quita el aviso');
 });
 
@@ -402,4 +403,110 @@ test('configInstalador es de este equipo: no viaja en el respaldo', async () => 
   await s.kv.set('configInstalador', { estab: 'X' });
   const r = await s.exportarRespaldo();
   assert.equal('configInstalador' in r.kv, false);
+});
+
+// ---------- historial de cambios ----------
+const AT1 = { id: 'a1', pacienteId: 'p1', nombre: 'Prueba Uno, Ana', dni: '11111111', anio: 2026, mes: 12, dia: 22, dx: [{ cod: 'J00X', tipo: 'D' }] };
+
+test('historial: anota creación, edición y borrado; guardar sin cambios no anota nada', async () => {
+  const s = await nuevo();
+  const vistos = [];
+  s.onCambio((almacen) => vistos.push(almacen));
+  await s.pacientes.guardar({ id: 'p1', nombre: 'Prueba Uno, Ana', dni: '11111111' });
+  await s.atenciones.guardar(AT1);
+  await s.atenciones.guardar({ ...AT1, actualizado: 'otro sello' });
+  await s.atenciones.guardar({ ...AT1, dni: '22222222' });
+  await s.atenciones.borrar('a1');
+  await s.atenciones.borrar('no-existe');
+  const h = await s.historial.todas();
+  assert.deepEqual(h.map((e) => `${e.tipo}/${e.accion}`), ['paciente/creo', 'atencion/creo', 'atencion/edito', 'atencion/borro']);
+  assert.deepEqual(h[2].cambios, [{ campo: 'dni', antes: '11111111', despues: '22222222' }]);
+  assert.equal(h[3].antes.dni, '22222222');
+  assert.ok(h.every((e) => typeof e.id === 'string' && e.id && !Number.isNaN(Date.parse(e.ts))));
+  assert.ok(vistos.includes('historial'), 'avisa para que el respaldo y la nube se enteren');
+});
+
+test('historial: restaurar devuelve la atención borrada y lo anota; no pisa una que ya existe', async () => {
+  const s = await nuevo();
+  await s.atenciones.guardar(AT1);
+  await s.atenciones.borrar('a1');
+  const borrado = (await s.historial.todas()).find((e) => e.accion === 'borro');
+  const r = await s.historial.restaurar(borrado.id);
+  assert.equal(r.id, 'a1');
+  const [a] = await s.atenciones.todas();
+  assert.equal(a.dni, '11111111');
+  assert.ok(a.actualizado, 'queda como el dato más nuevo');
+  const h = await s.historial.todas();
+  assert.equal(h.at(-1).accion, 'restauro');
+  assert.equal(h.at(-1).de, borrado.id);
+  await assert.rejects(() => s.historial.restaurar(borrado.id), /ya existe/);
+  await assert.rejects(() => s.historial.restaurar('nada'), /no se puede restaurar/);
+  assert.equal((await s.atenciones.todas()).length, 1);
+});
+
+test('historial: viaja en el respaldo, se une por id al cargarlo y no va en las copias internas', async () => {
+  const a = await nuevo();
+  await a.atenciones.guardar(AT1);
+  const resp = await a.exportarRespaldo();
+  assert.equal(resp.historial.length, 1);
+  const b = await nuevo();
+  await b.atenciones.guardar({ ...AT1, id: 'b1' });
+  await b.importarRespaldo(resp);
+  await b.importarRespaldo(resp); // dos veces: no duplica
+  const h = await b.historial.todas();
+  assert.equal(h.filter((e) => e.id === resp.historial[0].id).length, 1);
+  assert.deepEqual(h.filter((e) => e.tipo === 'operacion').map((e) => e.accion), ['respaldo', 'respaldo']);
+  assert.deepEqual(h.find((e) => e.tipo === 'operacion').datos, { pacientes: 0, atenciones: 1 });
+  const copias = await b.copias();
+  assert.ok(copias.length && copias.every((c) => c.datos.historial === undefined));
+});
+
+test('historial: un respaldo sin historial o con historial dañado se carga igual', async () => {
+  const s = await nuevo();
+  const base = { formato: 'registroHIS', version: 2, pacientes: [], atenciones: [AT1] };
+  await s.importarRespaldo(base);
+  await s.importarRespaldo({ ...base, historial: 'roto' });
+  await s.importarRespaldo({ ...base, historial: [null, 5, { sin: 'id' }, { id: 'ok1', ts: '2026-12-01T00:00:00.000Z', tipo: 'paciente', accion: 'creo', titulo: 'X' }] });
+  const h = await s.historial.todas();
+  assert.equal(h.filter((e) => e.id === 'ok1').length, 1);
+  assert.equal(h.filter((e) => e.tipo !== 'operacion' && e.id !== 'ok1').length, 0);
+});
+
+test('historial: recuperar de la nube, cargar el padrón y restaurar una copia quedan como una línea', async () => {
+  const s = await nuevo();
+  await s.importarRespaldo({ formato: 'registroHIS', version: 2, pacientes: [{ id: 'p9', nombre: 'Z' }], atenciones: [] }, { origen: 'nube' });
+  await s.pacientes.guardarVarios([{ id: 'p1', nombre: 'A' }, { id: 'p2', nombre: 'B' }]);
+  await s.pacientes.guardarVarios([]);
+  const [c] = await s.copias();
+  await s.restaurarCopia(c.id);
+  const h = await s.historial.todas();
+  assert.deepEqual(h.map((e) => e.accion), ['nube', 'padron', 'copia'], 'restaurar la copia no borra el historial');
+  assert.deepEqual(h[1].datos, { pacientes: 2 });
+  assert.equal(h[2].datos.motivo, 'antes de cargar respaldo');
+});
+
+test('historial: una base de la versión anterior se abre y gana el almacén nuevo sin perder datos', async () => {
+  const idb = new IDBFactory();
+  await new Promise((ok, mal) => {
+    const r = idb.open('registroHIS', 1);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      db.createObjectStore('pacientes', { keyPath: 'id' });
+      db.createObjectStore('atenciones', { keyPath: 'id' }).createIndex('pacienteId', 'pacienteId');
+      db.createObjectStore('kv', { keyPath: 'k' });
+      db.createObjectStore('archivos', { keyPath: 'k' });
+      db.createObjectStore('copias', { autoIncrement: true });
+    };
+    r.onsuccess = () => {
+      const t = r.result.transaction('atenciones', 'readwrite');
+      t.objectStore('atenciones').put(AT1);
+      t.oncomplete = () => { r.result.close(); ok(); };
+    };
+    r.onerror = () => mal(r.error);
+  });
+  const s = crearStore(await abrirDB(idb));
+  assert.equal((await s.atenciones.todas()).length, 1);
+  assert.deepEqual(await s.historial.todas(), []);
+  await s.atenciones.borrar('a1');
+  assert.equal((await s.historial.todas()).length, 1);
 });

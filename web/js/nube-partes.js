@@ -1,4 +1,5 @@
-// División del respaldo en partes (p.bin, g.bin, a-AAAA-MM.bin) y unión. Sin DOM.
+// División del respaldo en partes (p.bin, g.bin, a-AAAA-MM.bin, h-AAAA-MM.bin) y unión. Sin DOM.
+import { mesDe } from './historial.js';
 
 const esObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const lista = (x) => (Array.isArray(x) ? x : []);
@@ -26,6 +27,11 @@ export function dividir(respaldo) {
     const k = claveMes(a);
     (partes[k] ||= { atenciones: [] }).atenciones.push(a);
   }
+  // historial: una parte por mes, en orden fijo (hora e id) para que la huella no cambie sin motivo
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const hist = lista(r.historial).filter(esObj)
+    .sort((a, b) => cmp(String(a.ts), String(b.ts)) || cmp(String(a.id), String(b.id)));
+  for (const e of hist) (partes[`h-${mesDe(e)}.bin`] ||= { historial: [] }).historial.push(e);
   return partes;
 }
 
@@ -33,13 +39,18 @@ export function unir(partes) {
   const p = esObj(partes) ? partes : {};
   const g = esObj(p['g.bin']) ? p['g.bin'] : {};
   const atenciones = [];
-  for (const k of Object.keys(p).sort()) if (/^a-\d{4}-\d{2}\.bin$/.test(k)) atenciones.push(...lista(p[k] && p[k].atenciones));
+  const historial = [];
+  for (const k of Object.keys(p).sort()) {
+    if (/^a-\d{4}-\d{2}\.bin$/.test(k)) atenciones.push(...lista(p[k] && p[k].atenciones));
+    else if (/^h-\d{4}-\d{2}\.bin$/.test(k)) historial.push(...lista(p[k] && p[k].historial));
+  }
   return {
     formato: 'registroHIS', version: 2, exportado: new Date().toISOString(),
     config: esObj(g.config) ? g.config : {},
     pacientes: lista(p['p.bin'] && p['p.bin'].pacientes).slice(),
     atenciones,
     kv: esObj(g.kv) ? g.kv : {},
+    historial,
   };
 }
 
@@ -71,5 +82,5 @@ export async function huella(obj) {
 export function contar(archivo, obj) {
   if (archivo === 'g.bin') return 1;
   const o = esObj(obj) ? obj : {};
-  return lista(archivo === 'p.bin' ? o.pacientes : o.atenciones).length;
+  return lista(archivo === 'p.bin' ? o.pacientes : archivo.startsWith('h-') ? o.historial : o.atenciones).length;
 }

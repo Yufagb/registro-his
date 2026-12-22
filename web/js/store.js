@@ -1,4 +1,5 @@
 import { normalizarNombre } from './padron.js';
+import { entradaRegistro, tituloAtencion } from './historial.js';
 
 export const DEF_CFG = {
   estab: '', ups: 'Medicina', dniResp: '', nombreResp: '', turno: 'M',
@@ -41,12 +42,39 @@ export function crearStore(db) {
     get: async () => ({ ...DEF_CFG, ...((await kv.get('config')) || {}) }),
     set: async (parcial) => kv.set('config', { ...((await kv.get('config')) || {}), ...parcial }),
   };
+  // ---------- historial de cambios (ver historial.js) ----------
+  // la hora de cada línea nunca se repite ni retrocede: así el orden es el mismo en cualquier laptop
+  let ultimaMs = 0;
+  const sello = () => {
+    ultimaMs = Math.max(Date.now(), ultimaMs + 1);
+    return { ts: new Date(ultimaMs).toISOString(), id: crypto.randomUUID() };
+  };
+  const porFecha = (a, b) => (String(a.ts) < String(b.ts) ? -1 : String(a.ts) > String(b.ts) ? 1 : String(a.id) < String(b.id) ? -1 : 1);
+  const anotarOperacion = async (accion, datos) => {
+    const e = { ...sello(), tipo: 'operacion', accion, datos };
+    await db.put('historial', e);
+    avisar('historial', e.id);
+  };
+  // Escribe (o borra, con nuevo = null) un registro y su línea del historial en la misma transacción.
+  async function escribir(almacen, tipo, id, nuevo) {
+    const e = await db.transaccion([almacen, 'historial'], 'readwrite', async (t) => {
+      const st = t.objectStore(almacen);
+      const antes = await db.pr(st.get(id));
+      if (nuevo) st.put(nuevo); else if (antes) st.delete(id);
+      const ent = entradaRegistro(tipo, antes || null, nuevo, sello());
+      if (ent) t.objectStore('historial').put(ent);
+      return ent;
+    });
+    avisar(almacen, id);
+    if (e) avisar('historial', e.id);
+  }
+
   const pacientes = {
     todos: () => db.getAll('pacientes'),
     porId: (id) => db.get('pacientes', id),
     guardar: async (p) => {
       const o = { ...p, editadoEnApp: true, actualizado: ahora() };
-      await put('pacientes', o);
+      await escribir('pacientes', 'paciente', o.id, o);
       return o;
     },
     // Escritura en bloque del padrón importado: respeta editadoEnApp tal como viene.
@@ -54,13 +82,36 @@ export function crearStore(db) {
       if (!lista.length) return;
       await db.putMany('pacientes', lista);
       avisar('pacientes');
+      await anotarOperacion('padron', { pacientes: lista.length });
     },
   };
   const atenciones = {
     todas: () => db.getAll('atenciones'),
-    guardar: async (a) => { await put('atenciones', a); return a; },
-    borrar: async (id) => { await db.delete('atenciones', id); avisar('atenciones', id); },
+    guardar: async (a) => { await escribir('atenciones', 'atencion', a.id, a); return a; },
+    borrar: async (id) => { await escribir('atenciones', 'atencion', id, null); },
     dePaciente: async (id) => (await db.getAll('atenciones')).filter((a) => a.pacienteId === id),
+  };
+  const historial = {
+    // de la más vieja a la más nueva
+    todas: async () => (await db.getAll('historial')).sort(porFecha),
+    // Devuelve una atención borrada. No pisa una que ya existe con ese id.
+    restaurar: async (entradaId) => {
+      const res = await db.transaccion(['atenciones', 'historial'], 'readwrite', async (t) => {
+        const hs = t.objectStore('historial'), st = t.objectStore('atenciones');
+        const e = await db.pr(hs.get(entradaId));
+        if (!e || e.tipo !== 'atencion' || e.accion !== 'borro' || !esObj(e.antes) || typeof e.antes.id !== 'string') return { error: 'esa línea no se puede restaurar' };
+        if (await db.pr(st.get(e.antes.id))) return { error: 'esa atención ya existe' };
+        const rec = { ...e.antes, actualizado: ahora() };
+        st.put(rec);
+        const ent = { ...sello(), tipo: 'atencion', accion: 'restauro', refId: rec.id, titulo: tituloAtencion(rec), de: e.id };
+        hs.put(ent);
+        return { rec, ent };
+      });
+      if (res.error) throw new Error(res.error);
+      avisar('atenciones', res.rec.id);
+      avisar('historial', res.ent.id);
+      return res.rec;
+    },
   };
 
   async function exportarRespaldo() {
@@ -74,6 +125,7 @@ export function crearStore(db) {
       pacientes: await db.getAll('pacientes'),
       atenciones: await db.getAll('atenciones'),
       kv: resto,
+      historial: await historial.todas(),
     };
   }
 
@@ -87,7 +139,8 @@ export function crearStore(db) {
   }
 
   async function copia(motivo) {
-    const datos = await exportarRespaldo();
+    // el historial no va en las copias internas: restaurar una copia no lo cambia
+    const { historial: _h, ...datos } = await exportarRespaldo();
     await db.put('copias', { fecha: ahora(), motivo, datos });
     const claves = await db.getAllKeys('copias');
     for (const k of claves.slice(0, Math.max(0, claves.length - MAX_COPIAS))) await db.delete('copias', k);
@@ -119,7 +172,9 @@ export function crearStore(db) {
       ]);
     });
     avisar('respaldo');
-    return { pacientes: lista(d.pacientes).length, atenciones: lista(d.atenciones).length };
+    const cuenta = { pacientes: lista(d.pacientes).length, atenciones: lista(d.atenciones).length };
+    await anotarOperacion('copia', { motivo: c.motivo, ...cuenta });
+    return cuenta;
   }
 
   const esObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -171,17 +226,24 @@ export function crearStore(db) {
       if (!lista(obj.pacientes) || !lista(obj.atenciones)) throw invalido();
       if (obj.config !== undefined && !esObj(obj.config)) throw invalido();
       if (obj.kv !== undefined && !esObj(obj.kv)) throw invalido();
-      return { config: obj.config || {}, pacientes: obj.pacientes, atenciones: obj.atenciones, kv: obj.kv || {} };
+      // el historial es opcional: lo que no tenga forma de entrada se descarta sin rechazar el respaldo
+      const hist = (Array.isArray(obj.historial) ? obj.historial : []).filter((e) => esObj(e) && typeof e.id === 'string' && e.id !== '');
+      return { config: obj.config || {}, pacientes: obj.pacientes, atenciones: obj.atenciones, kv: obj.kv || {}, historial: hist };
     }
     if (Array.isArray(obj.recs)) return desdeV1(obj);
     throw invalido();
   }
 
-  async function importarRespaldo(obj) {
+  // origen: 'respaldo' (un archivo) o 'nube' (recuperar de la nube); solo cambia la línea del historial.
+  async function importarRespaldo(obj, { origen = 'respaldo' } = {}) {
     const d = validar(obj); // nada se escribe si es inválido
     await copia('antes de cargar respaldo');
     const noAplicada = [];
-    await db.transaccion(['pacientes', 'atenciones', 'kv'], 'readwrite', async (t) => {
+    await db.transaccion(['pacientes', 'atenciones', 'kv', 'historial'], 'readwrite', async (t) => {
+      // las líneas del historial no cambian nunca: solo se agregan las que faltan
+      const hs = t.objectStore('historial');
+      const tengo = new Set(await db.pr(hs.getAllKeys()));
+      for (const e of d.historial || []) if (!tengo.has(e.id)) { tengo.add(e.id); hs.put(e); }
       const mezclar = async (nombre, items) => {
         const st = t.objectStore(nombre);
         const locales = new Map((await db.pr(st.getAll())).map((x) => [x.id, x]));
@@ -213,11 +275,12 @@ export function crearStore(db) {
       }
     });
     avisar('respaldo');
+    await anotarOperacion(origen === 'nube' ? 'nube' : 'respaldo', { pacientes: d.pacientes.length, atenciones: d.atenciones.length });
     return { pacientes: d.pacientes.length, atenciones: d.atenciones.length, configNoAplicada: noAplicada };
   }
 
   return {
-    pacientes, atenciones, config, kv, archivos,
+    pacientes, atenciones, historial, config, kv, archivos,
     copia, copias, restaurarCopia, exportarRespaldo, importarRespaldo,
     onCambio: (fn) => { oyentes.push(fn); },
   };

@@ -6,6 +6,8 @@ import { iniciarAtenciones, toast } from './atenciones.js';
 import { iniciarPacientes } from './pacientes.js';
 import { iniciarRespaldo } from './respaldo.js';
 import { iniciarNube } from './nube.js';
+import { iniciarHistorial } from './historial.js';
+import { iniciarTema } from './tema.js';
 import { iniciarInstalador } from './instalar.js';
 import { iniciarManual } from './manual.js';
 import { iniciarClinica } from './clinica.js';
@@ -89,6 +91,7 @@ function iniciarActualizaciones(formularioSucio) {
 
 async function iniciar() {
   iniciarPestanas();
+  iniciarTema();
   iniciarVersionEnConfig();
   let sucio = false;
   document.addEventListener('his:formulario-sucio', (e) => { sucio = !!e.detail; });
@@ -109,6 +112,8 @@ async function iniciar() {
 
   // almacenamiento persistente: si el navegador lo niega, aviso que no se cierra
   pedirPersistencia().then((r) => { if (r === 'negada') $('avisoPersistencia').hidden = false; });
+  // el historial es de solo lectura: si falla al arrancar, la app abre igual
+  await iniciarHistorial({ store, toast }).catch((e) => console.error('historial:', e && e.message));
   await iniciarRespaldo({ store });
   // la nube es opcional: si falla al arrancar, la app abre igual
   await iniciarNube({ store }).catch((e) => console.error('nube:', e && e.message));

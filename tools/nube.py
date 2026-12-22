@@ -84,7 +84,7 @@ def descifrar(k: bytes, datos: bytes):
 
 
 def unir(partes) -> dict:
-    """Une las partes (p.bin, g.bin, a-AAAA-MM.bin) en un respaldo versión 2; igual que unir de nube-partes.js."""
+    """Une las partes (p.bin, g.bin, a-AAAA-MM.bin, h-AAAA-MM.bin) en un respaldo versión 2; igual que unir de nube-partes.js."""
     import datetime
     p = partes if isinstance(partes, dict) else {}
 
@@ -96,10 +96,13 @@ def unir(partes) -> dict:
 
     g = obj(p.get('g.bin'))
     atenciones = []
+    historial = []
     for k in sorted(p):
         if re.fullmatch(r'a-[0-9]{4}-[0-9]{2}\.bin', k):
             atenciones.extend(lista(obj(p[k]).get('atenciones')))
+        elif re.fullmatch(r'h-[0-9]{4}-[0-9]{2}\.bin', k):
+            historial.extend(lista(obj(p[k]).get('historial')))
     ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
     return {'formato': 'registroHIS', 'version': 2, 'exportado': ahora,
             'config': obj(g.get('config')), 'pacientes': lista(obj(p.get('p.bin')).get('pacientes')),
-            'atenciones': atenciones, 'kv': obj(g.get('kv'))}
+            'atenciones': atenciones, 'kv': obj(g.get('kv')), 'historial': historial}

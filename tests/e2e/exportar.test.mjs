@@ -202,3 +202,37 @@ test('un código de telemedicina se busca por nombre, no queda por revisar y lle
     assert.ok(textos.some((t) => /Teleorientaci[oó]n s[ií]ncrona/i.test(t)), 'con su descripción');
   } finally { await app.cerrar(); }
 });
+
+test('turnos: se elige en el formulario, se recuerda para la siguiente y al exportar sale un archivo por turno', async () => {
+  const app = await abrirApp();
+  try {
+    const { page } = app;
+    // por defecto, el turno de los datos generales (M)
+    assert.equal(await page.locator('[data-p="turno"] button.on').textContent(), 'M');
+    await guardarAtencion(page, ANA);
+    await page.click('[data-p="turno"] button[data-v="T"]');
+    await guardarAtencion(page, { nombre: 'Prueba Dos, Luis', dni: '22222222', cod: 'A09X', sexo: 'M' });
+    assert.equal(await page.locator('[data-p="turno"] button.on').textContent(), 'T', 'la siguiente atención sigue en la tarde');
+    const ats = await page.evaluate(() => window.HIS.store.atenciones.todas());
+    assert.deepEqual(ats.map((a) => [a.dni, a.turno]).sort(), [['11111111', 'M'], ['22222222', 'T']]);
+
+    await page.click('#btnExportar');
+    assert.match(await page.textContent('#expCuenta'), /Se exportarán 2 atenciones\. Sale un archivo por cada turno \(mañana y tarde\)\./);
+    assert.match(await page.textContent('#expVarios'), /Bajarán 4 archivos/);
+    await page.click('#expDlg [data-close]');
+    const ds = await exportar(page, { pdf: false, excel: true, esperadas: 2 });
+    assert.deepEqual(nombres(ds).sort(), [`HIS ${HOY} - Mañana.xlsx`, `HIS ${HOY} - Tarde.xlsx`]);
+    const [man, tar] = [ds.find((d) => /Mañana/.test(d.suggestedFilename())), ds.find((d) => /Tarde/.test(d.suggestedFilename()))];
+    const tm = await textosXlsx(man), tt = await textosXlsx(tar);
+    assert.ok(tm.some((t) => /Prueba Uno/i.test(t)) && !tm.some((t) => /Prueba Dos/i.test(t)), 'en la mañana solo Ana');
+    assert.ok(tt.some((t) => /Prueba Dos/i.test(t)) && !tt.some((t) => /Prueba Uno/i.test(t)), 'en la tarde solo Luis');
+    // la casilla de turno marcada en la cabecera cambia con el turno de cada archivo
+    const distintas = await page.evaluate(async () => {
+      const m = await import('./js/excel-his.js');
+      const cfg = await window.HIS.store.config.get();
+      const hoja = (turno) => m.armarHojas([], { ...cfg, anio: 2026, mes: 12, turno }).hojas[0].xml;
+      return hoja('M') !== hoja('T') && hoja('T') !== hoja('N');
+    });
+    assert.equal(distintas, true);
+  } finally { await app.cerrar(); }
+});

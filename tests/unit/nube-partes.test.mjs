@@ -68,3 +68,28 @@ test('dividir con anio/mes raros', () => {
   assert.equal(p['a-0000-00.bin'].atenciones.length, 7);
   assert.deepEqual(p['a-2026-03.bin'].atenciones.map((a) => a.id), ['b1', 'b2']);
 });
+
+// ---------- historial ----------
+const H = [
+  { id: 'h2', ts: '2026-12-22T02:51:19.000Z', tipo: 'atencion', accion: 'borro', titulo: 'X' },
+  { id: 'h1', ts: '2026-12-22T02:49:41.000Z', tipo: 'atencion', accion: 'creo', titulo: 'X' },
+  { id: 'h3', ts: '2027-01-02T10:00:00.000Z', tipo: 'paciente', accion: 'creo', titulo: 'Y' },
+];
+test('historial: una parte por mes, en orden de hora, y unir lo devuelve', () => {
+  const p = dividir({ pacientes: [], atenciones: [], historial: H });
+  assert.deepEqual(Object.keys(p).sort(), ['g.bin', 'h-2026-12.bin', 'h-2027-01.bin', 'p.bin']);
+  assert.deepEqual(p['h-2026-12.bin'].historial.map((e) => e.id), ['h1', 'h2']);
+  assert.equal(contar('h-2026-12.bin', p['h-2026-12.bin']), 2);
+  assert.deepEqual(unir(p).historial.map((e) => e.id), ['h1', 'h2', 'h3']);
+  assert.deepEqual(unir({}).historial, []);
+});
+test('historial: la huella de un mes no depende del orden en que llegan las líneas ni de otro mes', async () => {
+  const a = dividir({ historial: H }), b = dividir({ historial: [H[1], H[0]] });
+  assert.equal(await huella(a['h-2026-12.bin']), await huella(b['h-2026-12.bin']));
+  assert.equal(Object.keys(b).includes('h-2027-01.bin'), false);
+});
+test('historial: sin historial no aparece ninguna parte h- y lo que no es una entrada se descarta', () => {
+  assert.deepEqual(Object.keys(dividir({ pacientes: [], atenciones: [] })).sort(), ['g.bin', 'p.bin']);
+  assert.deepEqual(Object.keys(dividir({ historial: [null, 'x', 3] })).sort(), ['g.bin', 'p.bin']);
+  assert.deepEqual(Object.keys(dividir({ historial: [{ id: 'z' }] })).sort(), ['g.bin', 'h-0000-00.bin', 'p.bin']);
+});

@@ -325,3 +325,27 @@ def test_parte_anunciada_que_da_404_es_copia_a_medias(tmp_path, capsys):
     assert descifrar_nube.main(['--salida', str(sal)], pedir=lambda m: CODIGO, abrir_url=abrir) == 1
     salida = capsys.readouterr().out
     assert 'a medias' in salida and 'rechazó la llave' not in salida and not sal.exists()
+
+
+def test_descifrar_con_historial(tmp_path):
+    """Las partes h-AAAA-MM.bin se aceptan, no cuentan como atenciones y salen en el respaldo."""
+    p = {'pacientes': [{'id': 'p1', 'nombre': 'Prueba Uno, Ana'}]}
+    g = {'config': {}, 'kv': {}}
+    a = {'atenciones': [{'id': 'a1', 'anio': 2026, 'mes': 12}]}
+    h1 = {'historial': [{'id': 'h1', 'ts': '2026-12-22T02:49:41.000Z'}, {'id': 'h2', 'ts': '2026-12-22T02:51:19.000Z'}]}
+    h2 = {'historial': [{'id': 'h3', 'ts': '2027-01-02T10:00:00.000Z'}]}
+    partes = {'p.bin': p, 'g.bin': g, 'a-2026-12.bin': a, 'h-2027-01.bin': h2, 'h-2026-12.bin': h1}
+    n = {'p.bin': 1, 'g.bin': 1, 'a-2026-12.bin': 1, 'h-2026-12.bin': 2, 'h-2027-01.bin': 1}
+    indice = {'v': 1, 'generado': '2026-12-21T10:00:00.000Z', 'cuenta': {'pacientes': 1, 'atenciones': 1},
+              'partes': {k: {'huella': '0' * 64, 'n': n[k]} for k in partes}}
+    cifrados = {k: nube.cifrar(K, o) for k, o in partes.items()}
+    cifrados['indice.bin'] = nube.cifrar(K, indice)
+    sal = tmp_path / 'r.json'
+    assert descifrar_nube.main(['--salida', str(sal), '--clon', _clon(tmp_path, cifrados)], pedir=lambda m: CODIGO) == 0
+    r = json.loads(sal.read_text(encoding='utf-8'))
+    assert [e['id'] for e in r['historial']] == ['h1', 'h2', 'h3']
+    assert len(r['atenciones']) == 1
+
+
+def test_unir_sin_historial_da_lista_vacia():
+    assert nube.unir({})['historial'] == []

@@ -19,7 +19,7 @@ const TAGS = {
 };
 // Campos de la atención (forma heredada del registro v1) además de id, anio, mes, dia, ts, dx, pacienteId, actualizado.
 const REC_KEYS = ['nombre', 'dni', 'hc', 'ff', 'fin', 'etnia', 'dist', 'cp', 'fnac', 'edad', 'edadU', 'sexo',
-  'peso', 'talla', 'hb', 'pc', 'pab', 'fhb', 'fur', 'estab', 'serv'];
+  'peso', 'talla', 'hb', 'pc', 'pab', 'fhb', 'fur', 'estab', 'serv', 'turno'];
 // Máximo de filas (diagnósticos, procedimientos, laboratorio) por atención. Lo usa también clinica.js.
 export const MAX_FILAS = 9;
 // Una fila de un paquete con un laboratorio por elegir (p. ej. {RN|RP}) guarda la pista en labPend[j]
@@ -224,6 +224,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     return {
       pacienteId: '', dia: ui.day || defaultDay(), nombre: '', dni: '', hc: '', ff: '', fin: c.defFin, etnia: c.defEtnia, dist: c.defDist, cp: c.defCP,
       fnac: '', edad: '', edadU: 'A', sexo: '', peso: '', talla: '', hb: '', pc: '', pab: '', fhb: '', fur: '', estab: 'N', serv: 'N',
+      turno: ui.turno || c.turno || 'M', // el último turno usado en esta sesión, o el de los datos generales
       dx: [emptyDx(), emptyDx(), emptyDx()],
     };
   }
@@ -279,6 +280,8 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   function renderEG() { clinica.actualizar(); }
   function fillForm(r, keepDx) {
     if (!keepDx) cur = JSON.parse(JSON.stringify(r));
+    // una atención anterior a los turnos muestra el de los datos generales (el que usa al exportar)
+    if (!cur.turno) cur.turno = state.cfg.turno || 'M';
     while (cur.dx.length < 3) cur.dx.push(emptyDx());
     P_FIELDS.forEach((k) => { const el = $('p_' + k); el.value = DATE_FIELDS.includes(k) ? isoToDisp(cur[k]) : (cur[k] ?? ''); el.style.borderColor = ''; });
     Object.keys(segs).forEach((k) => paintSeg(segs[k], cur[k]));
@@ -419,6 +422,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
       else { rec.id = crypto.randomUUID(); rec.ts = Date.now(); }
       await store.atenciones.guardar(rec);
       ui.day = rec.dia;
+      ui.turno = rec.turno;
       await recargar();
       toast(editando ? 'Atención actualizada' : `Atención guardada · día ${rec.dia}`);
       startNew(); refreshAll(); $('p_nombre').focus();
@@ -443,7 +447,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     $('tbody').innerHTML = rs.length ? rs.map((r) => {
       const cies = ciesDe(r.dx);
       return `<tr>
-      <td>${r.dia}</td><td>${esc(r.nombre)}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
+      <td>${r.dia}${r.turno ? ` <span class="hint" title="Turno">${esc(r.turno)}</span>` : ''}</td><td>${esc(r.nombre)}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
       <td>${r.dx.filter((d) => d.cod).map((d) => { const st = CAT.codeStatus(d.cod, cies); return `<span class="c">${esc(d.cod)}</span> ${esc(d.desc)} ${['nocap', 'bad', 'procWarn'].includes(st) ? TAGS[st] : ''}${labPendiente(d) ? TAGS.labPend : ''}`; }).join('<br>')}</td>
       <td style="white-space:nowrap"><button class="btn sm" data-ed="${esc(r.id)}">Editar</button> <button class="btn sm" data-rep="${esc(r.id)}" title="Nueva atención del mismo paciente">Repetir</button> <button class="btn sm danger" data-del="${esc(r.id)}">Borrar</button></td></tr>`;
     }).join('')

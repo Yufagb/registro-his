@@ -14,6 +14,14 @@ export const EXTRAS = [
   ['E6692', 'OBESIDAD GRADO II', 1],
   ['E6693', 'OBESIDAD GRADO III', 1],
   ['U262', 'EVALUACION Y ENTREGA DE RESULTADOS DE DIAGNOSTICO', 1],
+  // Manual HIS de daños no transmisibles (2025): no están en la lista SIS; van como no capitados,
+  // igual que sus vecinos (N180, N189, I110...).
+  ['N181', 'ENFERMEDAD RENAL CRONICA, ETAPA 1', 0],
+  ['N182', 'ENFERMEDAD RENAL CRONICA, ETAPA 2', 0],
+  ['N183', 'ENFERMEDAD RENAL CRONICA, ETAPA 3', 0],
+  ['N184', 'ENFERMEDAD RENAL CRONICA, ETAPA 4', 0],
+  ['N185', 'ENFERMEDAD RENAL CRONICA, ETAPA 5', 0],
+  ['I16X', 'CRISIS HIPERTENSIVA', 0],
 ];
 
 // Procedimientos que no vienen en la Regla 89 (cpms.js) y valen con cualquier diagnóstico.
@@ -31,12 +39,31 @@ export const EXTRAS_PROC = [
   ['99499.10', 'Telemonitoreo'],
   ['99499.11', 'Teleinterconsulta síncrona'],
   ['99499.12', 'Teleinterconsulta asíncrona'],
-  // Emergencia y heridas: códigos y nombres tal como los pasó la doctora.
-  ['99285.01', 'Prioridad I (alta severidad, riesgo inmediato para la vida)'],
-  ['99284.01', 'Prioridad II (alta severidad, sin riesgo inmediato para la vida)'],
+  // Emergencias y urgencias: manual HIS del PP 0104 (2022), tabla 1.2, con el texto que sus ejemplos
+  // escriben en la hoja.
+  ['99285.01', 'Prioridad I'],
+  ['99284.01', 'Prioridad II'],
+  ['99283', 'Prioridad III (moderada severidad)'],
   ['99282', 'Prioridad III (baja severidad)'],
+  ['99281', 'Prioridad IV'],
+  // Heridas: códigos y nombres tal como los pasó la doctora.
   ['97597', 'Curación de herida'],
   ['15849', 'Retiro de puntos'],
+  // Manual HIS de daños no transmisibles (2025): procedimientos que no trae la Regla 89.
+  ['82043', 'Dosaje de albúmina en orina, microalbúmina, cuantitativa'],
+  ['83036', 'Dosaje de hemoglobina glucosilada (HbA1c)'],
+  ['92133', 'Tomografía de coherencia óptica (OCT)'],
+  ['92225', 'Oftalmoscopia directa'],
+  ['92226', 'Oftalmoscopia indirecta'],
+  ['92235', 'Angiografía con fluoresceína'],
+  ['92250', 'Fotografía de la retina (retinografía)'],
+  ['93000', 'Electrocardiograma: toma e interpretación'],
+  ['93005', 'Toma de electrocardiograma, sin interpretación ni informe'],
+  ['93010', 'Solo interpretación e informe de electrocardiograma'],
+  ['99214.07', 'Evaluación del pie diabético'],
+  ['C0009', 'Sesión educativa'],
+  ['C0010', 'Sesión demostrativa'],
+  ['C0012', 'Sesión de ayuda mutua'],
 ];
 
 export const norm = (s) =>

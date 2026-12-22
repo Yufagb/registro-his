@@ -80,3 +80,36 @@ test('un año mal escrito (0202) no cuelga la ventana: solo se recorren los mese
   assert.equal(r.partes[0].etiqueta, 'ENERO 2026');
   assert.ok(ms < 300, `tardó ${Math.round(ms)} ms`);
 });
+
+// ---------- por turno ----------
+const T = (id, dia, turno, mes = 12) => ({ id, anio: 2026, mes, dia, ts: dia, ...(turno === undefined ? {} : { turno }) });
+
+test('turnos: un día con mañana y tarde da un archivo por turno, con el turno en el nombre', () => {
+  const p = planExportacion({ modo: 'dia', fecha: '2026-12-21' }, [T('a', 21, 'T'), T('b', 21, 'M'), T('c', 21, 'T'), T('d', 22, 'M')]);
+  assert.deepEqual(p.partes.map((x) => [x.etiqueta, x.turno, x.recs.map((r) => r.id).join('')]),
+    [['21-12-2026 - Mañana', 'M', 'b'], ['21-12-2026 - Tarde', 'T', 'ac']]);
+  assert.equal(p.total, 3);
+});
+
+test('turnos: con un solo turno el nombre no cambia y la parte dice cuál es', () => {
+  const p = planExportacion({ modo: 'dia', fecha: '2026-12-21' }, [T('a', 21, 'T'), T('b', 21, 'T')]);
+  assert.deepEqual(p.partes.map((x) => [x.etiqueta, x.turno]), [['21-12-2026', 'T']]);
+});
+
+test('turnos: una atención sin turno (anterior a esta función) usa el turno de los datos generales', () => {
+  const recs = [T('a', 21), T('b', 21, ''), T('c', 21, 'T'), T('d', 21, 'X')];
+  assert.deepEqual(planExportacion({ modo: 'dia', fecha: '2026-12-21' }, recs).partes.map((x) => [x.turno, x.recs.length]), [['M', 3], ['T', 1]]);
+  assert.deepEqual(planExportacion({ modo: 'dia', fecha: '2026-12-21' }, recs, 'T').partes.map((x) => [x.turno, x.recs.length]), [['T', 4]]);
+});
+
+test('turnos: un rango entre dos meses da mes por mes y, dentro de cada mes, turno por turno', () => {
+  const recs = [T('a', 30, 'M', 11), T('b', 1, 'N'), T('c', 2, 'M'), T('d', 2, 'T')];
+  const p = planExportacion({ modo: 'rango', desde: '2026-11-30', hasta: '2026-12-02' }, recs);
+  assert.deepEqual(p.partes.map((x) => x.etiqueta),
+    ['30-11-2026 - Mañana', '01-12-2026 a 02-12-2026 - Mañana', '01-12-2026 a 02-12-2026 - Tarde', '01-12-2026 a 02-12-2026 - Noche']);
+});
+
+test('turnos: sin atenciones, el formato en blanco sale con el turno de los datos generales', () => {
+  const p = planExportacion({ modo: 'dia', fecha: '2026-12-21' }, [], 'T');
+  assert.deepEqual(p.partes.map((x) => [x.etiqueta, x.turno, x.recs.length]), [['21-12-2026', 'T', 0]]);
+});

@@ -5,7 +5,7 @@ import { leerCodigo, huellaClave, derivarClave, cifrar, descifrar } from './nube
 import { dividir, unir, huella, contar } from './nube-partes.js';
 import { crearGitHub, ErrorNube } from './nube-github.js';
 
-const NOMBRE_PARTE = /^(p|g|a-\d{4}-\d{2})\.bin$/;
+const NOMBRE_PARTE = /^(p|g|[ah]-\d{4}-\d{2})\.bin$/;
 
 export const ESPERA_MS = 60000;
 export const REINTENTOS_MS = [30000, 120000, 600000, 1800000];
@@ -598,7 +598,7 @@ export function crearNube({ store, fetch = globalThis.fetch, reloj = relojReal, 
           shas[n] = f.sha;
         }
         mismaConexion(g0);
-        const res = await store.importarRespaldo(unir(partes));
+        const res = await store.importarRespaldo(unir(partes), { origen: 'nube' });
         mismaConexion(g0);
         est.shaIndice = r.sha;
         est.shaIndiceEnviado = null;

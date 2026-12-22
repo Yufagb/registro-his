@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from tools import nube
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-NOMBRE = re.compile(r'^(indice|p|g|a-[0-9]{4}-[0-9]{2})\.bin$')
+NOMBRE = re.compile(r'^(indice|p|g|[ah]-[0-9]{4}-[0-9]{2})\.bin$')
 
 
 def _dentro(ruta, carpeta):
@@ -67,7 +67,7 @@ def _contar(nombre, obj):
         return 1
     if not isinstance(obj, dict):
         raise _Incoherente()
-    lista = obj.get('pacientes' if nombre == 'p.bin' else 'atenciones')
+    lista = obj.get('pacientes' if nombre == 'p.bin' else 'historial' if nombre.startswith('h-') else 'atenciones')
     if not isinstance(lista, list):
         raise _Incoherente()
     return len(lista)
@@ -85,7 +85,7 @@ def _comprobar(indice, partes):
                 raise _Incoherente()
             if n == 'p.bin':
                 pac = c
-            elif n != 'g.bin':
+            elif n.startswith('a-'):
                 ate += c
         cuenta = indice['cuenta']
         if cuenta.get('pacientes') != pac or cuenta.get('atenciones') != ate:

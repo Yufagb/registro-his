@@ -13,11 +13,12 @@ export async function carpetaTemporal(prefijo = 'his-e2e-') {
 
 // Abre la app en un Chrome limpio. Devuelve {page, context, srv, cerrar}.
 // antes(context): opcional, corre antes de la primera carga (p. ej. addInitScript).
-export async function abrirApp({ antes, conInstalador = false } = {}) {
+// contexto: opciones extra del navegador (p. ej. tamaño y modo de teléfono).
+export async function abrirApp({ antes, conInstalador = false, contexto = {} } = {}) {
   const srv = await iniciarServidor({ puerto: 0 });
   const perfil = await carpetaTemporal('his-perfil-');
   const context = await chromium.launchPersistentContext(perfil, {
-    executablePath: CHROME, headless: true, acceptDownloads: true,
+    executablePath: CHROME, headless: true, acceptDownloads: true, ...contexto,
   });
   const cerrar = async () => {
     await context.close().catch(() => {});

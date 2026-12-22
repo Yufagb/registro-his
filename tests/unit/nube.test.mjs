@@ -38,7 +38,17 @@ function relojFalso() {
   };
 }
 
-const nuevoStore = async () => crearStore(await abrirDB(new IDBFactory()));
+// Estas pruebas miden el motor con valores exactos (qué archivos sube y cuántos): por defecto el store
+// no entrega el historial, que agregaría una parte h-AAAA-MM.bin a cada subida. El historial en la nube
+// tiene sus propias pruebas al final, con { historial: true }.
+const nuevoStore = async ({ historial = false, fabrica = new IDBFactory() } = {}) => {
+  const s = crearStore(await abrirDB(fabrica));
+  if (!historial) {
+    const exportar = s.exportarRespaldo;
+    s.exportarRespaldo = async () => { const { historial: _h, ...r } = await exportar(); return r; };
+  }
+  return s;
+};
 const codigo = (k = K1) => armarCodigo({ repo: 'dueno/datos', token: LLAVE, k });
 const ate = (id, pacienteId, anio, mes) => ({ id, pacienteId, anio, mes, dx: 'Prueba diagnóstico' });
 
@@ -1166,7 +1176,7 @@ const ticks2 = async (n = 5) => { for (let i = 0; i < n; i++) await new Promise(
 
 test('I2: al iniciar con conexión siempre comprueba; un cambio que el motor no vio se sube', async () => {
   const fabrica = new IDBFactory();
-  const { falso, store, nube } = await armar({ store: crearStore(await abrirDB(fabrica)) });
+  const { falso, store, nube } = await armar({ store: await nuevoStore({ fabrica }) });
   await nube.conectar(await codigo());
   await nube.enReposo();
   // un cambio escrito sin motor escuchando (otra pestaña, o antes de arrancar la nube)
@@ -1351,4 +1361,56 @@ test('C1: guardar lo pendiente no pisa el estado que otra pestaña acaba de guar
   rB.avanzar(ESPERA_MS);
   await B.enReposo();
   assert.equal(B.estado().fase, 'al-dia');
+});
+
+// ---------- historial en la nube ----------
+const mesHist = async (s) => `h-${(await s.historial.todas())[0].ts.slice(0, 7)}.bin`;
+
+test('historial: la primera subida lleva la parte del mes y el índice la cuenta', async () => {
+  const { falso, nube, store } = await armar({ store: await nuevoStore({ historial: true }) });
+  await nube.conectar(await codigo());
+  await nube.enReposo();
+  const h = await mesHist(store);
+  assert.deepEqual(puts(falso).map((r) => r.split('/').pop()), ['a-2026-11.bin', 'a-2026-12.bin', 'g.bin', h, 'p.bin', 'indice.bin']);
+  const parte = await leerNube(falso, h);
+  assert.deepEqual(parte.historial.map((e) => `${e.tipo}/${e.accion}`), ['paciente/creo', 'paciente/creo', 'atencion/creo', 'atencion/creo']);
+  const ind = await leerNube(falso, 'indice.bin');
+  assert.equal(ind.partes[h].n, 4);
+  assert.deepEqual(ind.cuenta, { pacientes: 2, atenciones: 2 }, 'el historial no cuenta como atenciones');
+  assert.equal(nube.estado().fase, 'al-dia');
+});
+
+test('historial: borrar una atención sube su mes, la parte del historial y el índice', async () => {
+  const { falso, nube, store, reloj } = await armar({ store: await nuevoStore({ historial: true }) });
+  await nube.conectar(await codigo());
+  await nube.enReposo();
+  const n0 = falso.llamadas.length;
+  await store.atenciones.borrar('a2');
+  reloj.avanzar(ESPERA_MS);
+  await nube.enReposo();
+  const h = await mesHist(store);
+  assert.deepEqual(puts(falso, n0).map((r) => r.split('/').pop()).sort(), [h, 'indice.bin'].sort(), 'el mes vacío sale del índice; su archivo se deja');
+  const parte = await leerNube(falso, h);
+  assert.equal(parte.historial.at(-1).accion, 'borro');
+  assert.equal(parte.historial.at(-1).antes.id, 'a2', 'la atención borrada queda guardada en la nube');
+});
+
+test('historial: al recuperar, la otra laptop recibe las líneas, anota la recuperación y la sube', async () => {
+  const A = await armar({ store: await nuevoStore({ historial: true }) });
+  await A.nube.conectar(await codigo());
+  await A.nube.enReposo();
+  const B = await armar({ falso: A.falso, datos: false, store: await nuevoStore({ historial: true }) });
+  await B.nube.conectar(await codigo());
+  await B.nube.enReposo();
+  assert.equal(B.nube.estado().fase, 'distinta');
+  await B.nube.recuperar();
+  const hb = await B.store.historial.todas();
+  const idsA = (await A.store.historial.todas()).map((e) => e.id);
+  assert.ok(idsA.every((id) => hb.some((e) => e.id === id)), 'B tiene todas las líneas de A');
+  assert.deepEqual(hb.filter((e) => e.tipo === 'operacion').map((e) => e.accion), ['nube']);
+  B.reloj.avanzar(ESPERA_MS);
+  await B.nube.enReposo();
+  assert.equal(B.nube.estado().fase, 'al-dia');
+  const h = await mesHist(A.store);
+  assert.equal((await leerNube(A.falso, h)).historial.length, idsA.length + 1, 'la línea de B ya está en la nube');
 });
