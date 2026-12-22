@@ -261,6 +261,7 @@ test('"Usar padrón" no copia un DNI que ya figura para otro paciente', async ()
     });
     await importar(page);
     const dif = page.locator('#pacDif [data-motivo="editado_en_app"]');
+    await dif.first().waitFor(); // la lista de diferencias se pinta un momento después de importar
     assert.equal(await dif.count(), 1);
     await dif.locator('[data-acc="usar"]').click();
     await page.waitForSelector('#pacDif .aviso-dif');
