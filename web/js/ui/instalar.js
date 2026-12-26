@@ -30,7 +30,8 @@ async function validar(buffer, clave) {
   return { inst, filas };
 }
 
-export async function iniciarInstalador({ store, aplicarPadron }) {
+// autoabrir: false si la pantalla del equipo ya preguntó cómo empezar
+export async function iniciarInstalador({ store, aplicarPadron, autoabrir = true }) {
   const dlg = $('instDlg');
   let instalado = !!(await store.archivos.get('instalador-version'));
   let ocupado = false;
@@ -121,5 +122,5 @@ export async function iniciarInstalador({ store, aplicarPadron }) {
   dlg.addEventListener('cancel', (e) => { if (ocupado) e.preventDefault(); });
   $('btnInstalador').onclick = () => { $('cfgDlg').close(); abrir(); };
   pintar();
-  if (!instalado && !sessionStorage.getItem(SIN_INSTALADOR)) abrir();
+  if (autoabrir && !instalado && !sessionStorage.getItem(SIN_INSTALADOR)) abrir();
 }

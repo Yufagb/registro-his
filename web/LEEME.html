@@ -36,10 +36,10 @@ a{color:var(--brand)}
 <main>
 
 <section class="card">
-  <p>Con esta aplicación anotas tus atenciones del día y sacas la hoja del formato HIS en PDF o en Excel con el botón <b>Exportar</b> (arriba a la derecha): eliges un día, un mes o un rango de fechas. Los datos de tus pacientes se guardan <b>en esta computadora</b>. Si conectas la copia en la nube, además se suben <b>cifrados</b> a un repositorio privado (ver <a href="#s4">4. Copia en la nube</a>); a ningún otro sitio.</p>
+  <p>Con esta aplicación anotas tus atenciones del día y sacas la hoja del formato HIS en PDF o en Excel con el botón <b>Exportar</b> (arriba a la derecha): eliges un día, un mes o un rango de fechas. Los datos de tus pacientes se guardan <b>en esta computadora</b>. Solo salen de ella, siempre <b>cifrados</b>, si conectas la copia en la nube (ver <a href="#s4">4. Copia en la nube</a>) o si entras a un equipo con tu usuario (ver <a href="#s7">7. Equipo</a>).</p>
   <p>Cada atención lleva su <b>turno</b> (M mañana o T tarde): se elige en el formulario y, al exportar, sale un archivo por cada turno. La pestaña <b>Historial</b> anota cada atención o paciente que se registra, edita o borra, con fecha y hora; si borras una atención por error, ahí está el botón <b>Restaurar</b>. El botón <b>🌙 Oscuro</b> de arriba cambia a modo oscuro.</p>
   <nav class="indice">
-    <a href="#s1">1. Instalar</a> · <a href="#s2">2. Cargar el instalador</a> · <a href="#s3">3. Respaldo</a> · <a href="#s4">4. Copia en la nube</a> · <a href="#s5">5. Actualizaciones</a> · <a href="#s6">6. Computadora nueva</a><span data-dosis> · <a href="#s7">7. Dosis</a></span>
+    <a href="#s1">1. Instalar</a> · <a href="#s2">2. Cargar el instalador</a> · <a href="#s3">3. Respaldo</a> · <a href="#s4">4. Copia en la nube</a> · <a href="#s5">5. Actualizaciones</a> · <a href="#s6">6. Computadora nueva</a> · <a href="#s7">7. Equipo</a><span data-dosis> · <a href="#s8">8. Dosis</a></span>
   </nav>
 </section>
 
@@ -56,9 +56,10 @@ a{color:var(--brand)}
 
 <section class="card" id="s2">
   <h2><span class="num">2</span> Cargar el instalador</h2>
+  <p>Si te enviaron un <b>link de invitación</b>, no necesitas instalador: abre el link y sigue los pasos de <a href="#s7">7. Equipo</a>.</p>
   <p>El archivo <b>Instalador (.hisp)</b> trae la lista de pacientes y lo demás que usa la aplicación. La contraseña te la damos por llamada telefónica.</p>
   <ol>
-    <li>Al abrir la aplicación por primera vez aparece la ventana <b>Cargar instalador</b>. Si no aparece, pulsa <b class="btn">⚙ Datos generales</b> y luego <b class="btn">Cargar instalador</b>.</li>
+    <li>Al abrir la aplicación por primera vez, elige <b class="btn">Cargar instalador</b>. Si no aparece, pulsa <b class="btn">⚙ Datos generales</b> y luego <b class="btn">Cargar instalador</b>.</li>
     <li>En <b>Archivo del instalador</b> elige el archivo que te enviamos.</li>
     <li>Escribe la <b>Contraseña</b> y pulsa <b class="btn">Instalar</b>.</li>
     <li>Cuando termine verás cuántos pacientes se instalaron.</li>
@@ -137,8 +138,28 @@ a{color:var(--brand)}
   <p>Si tenías conectada la copia en la nube, en lugar de los pasos 3 y 4 puedes recuperar todo desde la nube con el mismo código de conexión: mira <a href="#s4">4. Copia en la nube</a>, «Para recuperar tus datos en otra laptop».</p>
 </section>
 
-<section class="card" id="s7" data-dosis>
-  <h2><span class="num">7</span> Dosis pediátricas</h2>
+<section class="card" id="s7">
+  <h2><span class="num">7</span> Equipo</h2>
+  <p>Varias personas del mismo establecimiento pueden compartir sus pacientes y sus HIS, cada una con su usuario y desde su computadora. Lo que se comparte viaja <b>cifrado</b>.</p>
+  <p><b>Para empezar:</b> abre en Chrome el link de invitación que te enviaron, elige tu usuario y una contraseña de 8 caracteres o más, y pulsa <b class="btn">Crear mi usuario</b>. La invitación vale 7 días y sirve una sola vez. Después completa <b class="btn">⚙ Datos generales</b> con tu nombre, tu DNI y tu sello: eso no se comparte.</p>
+  <ul>
+    <li><b>Pacientes:</b> si una agrega o corrige un paciente, a las demás les llega solo, en unos minutos.</li>
+    <li><b>HIS:</b> en Atenciones ves las de todas, con el nombre de quien la hizo; con <b class="btn">Solo mías</b> ves las tuyas. Las de las demás no se pueden editar ni borrar. El resumen del mes y <b>Exportar</b> usan solo las tuyas.</li>
+    <li><b>Sin internet</b> se trabaja igual: lo pendiente se sube cuando vuelve la conexión. La pestaña <b>Equipo</b> dice si estás al día, y <b class="btn">Actualizar ahora</b> lo hace en el momento.</li>
+    <li><b>Si olvidas tu contraseña,</b> pide a la administradora otra invitación. No se pierde nada de lo que ya se había subido.</li>
+    <li><b>Salir de esta computadora</b> borra de ella lo que vino de las demás. Tus HIS se quedan.</li>
+  </ul>
+  <p><b>Si eres la administradora,</b> en la pestaña <b>Equipo</b> tienes:</p>
+  <ul>
+    <li><b class="btn">+ Agregar</b>: escribe el nombre y el área, y envía el mensaje con la invitación solo a esa persona.</li>
+    <li><b class="btn">Cambiar clave</b>: crea otra invitación para que elija una contraseña nueva. La anterior deja de funcionar cuando la use.</li>
+    <li><b class="btn">Quitar</b>: deja de entrar y de recibir datos. Lo que registró se conserva, y puedes volver a activarla.</li>
+  </ul>
+  <div class="aviso warn"><b>Todas las personas del equipo ven los datos y los diagnósticos de todos los pacientes.</b> Agrega solo a quien trabaja con ellos. Si se quita a alguien cuya computadora no vuelve a conectarse, lo que ya había descargado sigue en ella.</div>
+</section>
+
+<section class="card" id="s8" data-dosis>
+  <h2><span class="num">8</span> Dosis pediátricas</h2>
   <ul>
     <li>La primera vez, la pestaña <b>Dosis</b> te muestra la tabla completa para que la revises. La calculadora no aparece hasta que pulses <b class="btn">Revisé y apruebo</b>. Es un paso que haces tú una sola vez.</li>
     <li>Si la tabla cambia con un instalador nuevo, la aplicación te pedirá revisarla y aprobarla otra vez.</li>

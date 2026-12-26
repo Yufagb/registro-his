@@ -15,6 +15,16 @@ Antes de publicar, el flujo corre las pruebas unitarias y de Python, y sella `we
 - `tools/codigo_nube.py` genera el código de conexión a partir de una llave de GitHub que está en el portapapeles; con `--renovar` cambia solo la llave y conserva la clave de cifrado.
 - `tools/descifrar_nube.py` convierte la copia cifrada de la nube en un respaldo normal (`.json`) que se puede cargar con «Cargar respaldo».
 
+## Equipo (Firebase)
+
+Opcional. Varias personas comparten pacientes y atenciones con usuarios propios, sobre Firebase Authentication y Firestore (plan gratuito, sin funciones de servidor). Los registros se cifran en el navegador; los permisos los imponen las reglas de `firebase/firestore.rules`.
+
+1. En la consola de Firebase: crear el proyecto, activar **Authentication** con **Correo electrónico/contraseña**, crear la base **Firestore** en modo producción y registrar una **app web**.
+2. `python -I tools/preparar_equipo.py` copia las reglas para pegarlas en Firestore y después muestra el código de preparación, que sirve una sola vez para crear el equipo.
+3. Escribir `{ proyecto, apiKey }` de la app web en `web/js/equipo-config.js`. No son secretos. Con `null` la aplicación funciona sin equipo.
+
+Si la única administradora pierde su contraseña y ya no tiene ninguna sesión abierta, el dueño del proyecto puede rescatarla desde la consola: en Firestore, colección `personas`, poner `admin` en `true` a otra persona activa. Esa persona le crea una invitación nueva con **Cambiar clave**.
+
 ## Pruebas
 
 Requisitos: Node 20 o superior, Python 3.11 y Google Chrome instalado.
@@ -24,6 +34,12 @@ npm install
 npm test                      # pruebas unitarias
 npm run test:e2e              # pruebas en el navegador (en serie)
 python -m pytest tests/py -q  # pruebas de las herramientas
+```
+
+Las reglas y las pantallas del equipo se prueban con el emulador de Firebase (requiere Java y `firebase-tools`), desde la carpeta `firebase/`:
+
+```
+firebase emulators:exec --only auth,firestore --project demo-his "node --test --test-concurrency=1 ../tests/reglas/*.test.mjs"
 ```
 
 `npm run serve` sirve `web/` en `http://localhost:8790/` para probarla a mano.

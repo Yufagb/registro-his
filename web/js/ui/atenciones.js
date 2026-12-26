@@ -41,11 +41,15 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   const CAT = crearCatalogo(window.CIE10, window.REGLA89);
   const today = new Date();
   // anio/mes visibles: estado de la pantalla, no se guardan en la configuración.
-  const state = { cfg: {}, recs: [], pacs: [], lastBackup: null, anio: today.getFullYear(), mes: today.getMonth() + 1 };
+  const state = { cfg: {}, recs: [], ajenas: [], nombres: new Map(), pacs: [], lastBackup: null, anio: today.getFullYear(), mes: today.getMonth() + 1 };
   async function recargar() {
-    [state.cfg, state.recs, state.pacs, state.lastBackup] = await Promise.all([
+    // recs: las propias. ajenas: las de las demás del equipo; se ven, pero no se cuentan ni se exportan
+    [state.cfg, state.recs, state.pacs, state.lastBackup, state.ajenas, state.nombres, state.equipo] = await Promise.all([
       store.config.get(), store.atenciones.todas(), store.pacientes.todos(), store.kv.get('ultimoRespaldo'),
+      store.ajenas.todas(), store.ajenas.nombres(), store.kv.get('equipoSesion').then((s) => !!s),
     ]);
+    const mias = new Set(state.recs.map((r) => r.id)); // de un respaldo de otra: ya sale una vez
+    state.ajenas = state.ajenas.filter((r) => !mias.has(r.id));
   }
   await recargar();
 
@@ -55,8 +59,9 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   const ymForm = () => editYM || ym();
   const daysIn = (y, m) => new Date(y, m, 0).getDate();
   const fechaISO = (dia) => { const { anio, mes } = ymForm(); return `${anio}-${pad(mes)}-${pad(dia)}`; };
-  function monthRecs() { const { anio, mes } = ym(); return state.recs.filter((r) => r.anio == anio && r.mes == mes).sort((a, b) => a.dia - b.dia || a.ts - b.ts); }
-  const ui = { day: null, view: 'dia', q: '' };
+  const delMes = (recs) => { const { anio, mes } = ym(); return recs.filter((r) => r.anio == anio && r.mes == mes).sort((a, b) => a.dia - b.dia || a.ts - b.ts); };
+  const monthRecs = () => delMes(state.recs);
+  const ui = { day: null, view: 'dia', q: '', quien: 'todas' };
 
   // ================= botones segmentados =================
   function bindSeg(el, get, set) { el.querySelectorAll('button').forEach((b) => { b.type = 'button'; b.onclick = () => { set(get() === b.dataset.v ? '' : b.dataset.v); paintSeg(el, get()); }; }); }
@@ -135,7 +140,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   // ================= pacientes (store.pacientes) =================
   const orden = (a, b) => (a.anio - b.anio) || (a.mes - b.mes) || (a.dia - b.dia) || (a.ts - b.ts);
   function ultimaAtencion(pid) {
-    const rs = state.recs.filter((r) => r.pacienteId === pid && r.id !== editId).sort(orden);
+    const rs = [...state.recs, ...state.ajenas].filter((r) => r.pacienteId === pid && r.id !== editId).sort(orden);
     return rs[rs.length - 1] || null;
   }
   function edadHoy(p) {
@@ -145,10 +150,10 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     const u = ultimaAtencion(p.id);
     return u ? { edad: u.edad, edadU: u.edadU } : { edad: '', edadU: '' };
   }
-  // continuador si el paciente tiene otra atención en el mismo año
-  function seenThisYear(p) {
+  // continuador si el paciente tiene otra atención en el mismo año, entre las que se pasan
+  function seenThisYear(p, recs) {
     const { anio } = ym();
-    return state.recs.some((r) => r.id !== editId && r.anio == anio && r.pacienteId === p.id);
+    return recs.some((r) => r.id !== editId && r.anio == anio && r.pacienteId === p.id);
   }
   function applyPatient(p) {
     const u = ultimaAtencion(p.id), c = state.cfg;
@@ -158,13 +163,15 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     cur.fin = (u && u.fin) || p.fin || c.defFin; cur.etnia = (u && u.etnia) || p.etnia || c.defEtnia;
     cur.dist = (u && u.dist) || c.defDist; if (!cur.cp) cur.cp = c.defCP;
     if (!cur.fnac) { cur.edad = (u && u.edad) || ''; cur.edadU = (u && u.edadU) || 'A'; }
-    const est = seenThisYear(p) ? 'C' : 'N'; cur.estab = est; cur.serv = est;
+    // en el servicio cuentan las propias; en el establecimiento, las de todo el equipo
+    cur.serv = seenThisYear(p, state.recs) ? 'C' : 'N';
+    cur.estab = cur.serv === 'C' || seenThisYear(p, state.ajenas) ? 'C' : 'N';
     fillForm(cur, true); recalcEdad();
     const extra = [p.hc && 'HC ' + p.hc, p.ff && 'FF ' + p.ff, p.cp, p.obs].filter(Boolean).join(' · ');
     const origen = u ? `Paciente conocido · última atención ${u.dia}/${u.mes}/${u.anio}`
       : `${p.origen === 'padron' ? 'Del padrón de historias clínicas' : 'Paciente registrado'}${extra ? ' · ' + extra : ''}`;
     $('patHit').textContent = origen
-      + ` · marcado como ${est === 'C' ? 'continuador' : 'nuevo'}${!p.dni ? ' · DNI PENDIENTE: pídelo y escríbelo' : ''}${!cur.fnac && !cur.edad ? ' · sin fecha de nac.: pídela o escribe la edad' : ''}${!cur.sexo ? ' · elige el sexo' : ''}`;
+      + ` · marcado como ${cur.estab === 'C' ? 'continuador' : 'nuevo'}${cur.estab !== cur.serv ? ' en el establecimiento y nuevo en el servicio' : ''}${!p.dni ? ' · DNI PENDIENTE: pídelo y escríbelo' : ''}${!cur.fnac && !cur.edad ? ' · sin fecha de nac.: pídela o escribe la edad' : ''}${!cur.sexo ? ' · elige el sexo' : ''}`;
     revisarSucio();
   }
   (function patientSearch() {
@@ -433,29 +440,34 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
     }
   }
   function visibleRecs() {
-    let rs = monthRecs();
+    // "Por revisar" es siempre de las propias: las ajenas no se pueden corregir aquí
+    let rs = ui.quien === 'todas' && ui.view !== 'rev' ? delMes([...state.recs, ...state.ajenas]) : monthRecs();
     if (ui.view === 'dia') rs = rs.filter((r) => r.dia === ui.day);
     if (ui.view === 'rev') rs = rs.filter(needsReview);
     const q = norm(ui.q).trim();
     if (q) rs = rs.filter((r) => norm(r.nombre + ' ' + r.dni + ' ' + r.dx.map((d) => d.cod + ' ' + d.desc).join(' ')).includes(q));
     return rs;
   }
+  const autora = (r) => state.nombres.get(r.autor) || 'Otra integrante';
   function renderList() {
-    const rs = visibleRecs(), { anio, mes } = ym();
-    $('listTitle').textContent = ui.view === 'dia' ? `Atenciones del ${ui.day} de ${cap(MESES[mes - 1])} (${rs.length})`
-      : ui.view === 'rev' ? `Por revisar (${rs.length})` : `Atenciones de ${cap(MESES[mes - 1])} ${anio} (${rs.length})`;
+    const rs = visibleRecs(), { anio, mes } = ym(), mias = rs.filter((r) => !r.autor).length;
+    const n = mias === rs.length ? rs.length : `${rs.length}, ${mias} ${mias === 1 ? 'tuya' : 'tuyas'}`;
+    $('quienSeg').hidden = !state.equipo;
+    $('listTitle').textContent = ui.view === 'dia' ? `Atenciones del ${ui.day} de ${cap(MESES[mes - 1])} (${n})`
+      : ui.view === 'rev' ? `Por revisar (${rs.length})` : `Atenciones de ${cap(MESES[mes - 1])} ${anio} (${n})`;
     $('tbody').innerHTML = rs.length ? rs.map((r) => {
       const cies = ciesDe(r.dx);
       return `<tr>
-      <td>${esc(r.dia)}${r.turno ? ` <span class="hint" title="Turno">${esc(r.turno)}</span>` : ''}</td><td>${esc(r.nombre)}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
+      <td>${esc(r.dia)}${r.turno ? ` <span class="hint" title="Turno">${esc(r.turno)}</span>` : ''}</td><td>${esc(r.nombre)}${r.autor ? ` <span class="tag autora" title="La registró ${esc(autora(r))}">${esc(autora(r))}</span>` : ''}</td><td class="c">${esc(r.dni)}</td><td>${esc(r.edad)} ${esc(r.edadU || '')}</td><td>${esc(r.sexo || '')}</td><td>${esc(r.estab || '-')}/${esc(r.serv || '-')}</td>
       <td>${r.dx.filter((d) => d.cod).map((d) => { const st = CAT.codeStatus(d.cod, cies); return `<span class="c">${esc(d.cod)}</span> ${esc(d.desc)} ${['nocap', 'bad', 'procWarn'].includes(st) ? TAGS[st] : ''}${labPendiente(d) ? TAGS.labPend : ''}`; }).join('<br>')}</td>
-      <td style="white-space:nowrap"><button class="btn sm" data-ed="${esc(r.id)}">Editar</button> <button class="btn sm" data-rep="${esc(r.id)}" title="Nueva atención del mismo paciente">Repetir</button> <button class="btn sm danger" data-del="${esc(r.id)}">Borrar</button></td></tr>`;
+      <td style="white-space:nowrap">${r.autor ? '' : `<button class="btn sm" data-ed="${esc(r.id)}">Editar</button> `}<button class="btn sm" data-rep="${esc(r.id)}" title="Nueva atención del mismo paciente">Repetir</button>${r.autor ? '' : ` <button class="btn sm danger" data-del="${esc(r.id)}">Borrar</button>`}</td></tr>`;
     }).join('')
       : `<tr><td colspan="8" class="empty">${ui.view === 'dia' ? 'No hay atenciones este día.' : ui.view === 'rev' ? 'Nada por revisar 🎉' : 'Todavía no hay atenciones este mes.'}</td></tr>`;
   }
   $('tbody').onclick = async (e) => {
     const t = e.target, id = t.dataset.ed || t.dataset.rep || t.dataset.del; if (!id) return;
-    const r = state.recs.find((x) => x.id === id); if (!r) return;
+    // las ajenas solo se pueden repetir (una atención nueva y propia del mismo paciente)
+    const r = state.recs.find((x) => x.id === id) || (t.dataset.rep && state.ajenas.find((x) => x.id === id)); if (!r) return;
     // Editar y Repetir reemplazan el formulario: si tiene algo sin guardar, se pregunta antes
     if ((t.dataset.ed || t.dataset.rep) && sucio && !confirm(CONFIRMAR_DESCARTE)) return;
     if (t.dataset.ed) {
@@ -480,6 +492,7 @@ export async function iniciarAtenciones({ store, manual, clinica }) {
   };
   $('q').oninput = (e) => { ui.q = e.target.value; renderList(); };
   bindSeg($('viewSeg'), () => ui.view, (v) => { ui.view = v || 'dia'; renderList(); });
+  bindSeg($('quienSeg'), () => ui.quien, (v) => { ui.quien = v || 'todas'; renderList(); }); paintSeg($('quienSeg'), ui.quien);
   $('btnSave').onclick = saveCur;
   $('btnClear').onclick = startNew;
   document.addEventListener('keydown', (e) => {

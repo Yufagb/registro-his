@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
-import { abrirApp, pacientes, carpetaTemporal } from './ayuda.mjs';
+import { abrirApp, pacientes, carpetaTemporal, esperarQue } from './ayuda.mjs';
 
 const FIXTURE = 'tests/fixtures/hc_falso.xlsx';
 // Contenido de hc_falso.xlsx tras importarlo (datos inventados): 9 pacientes, 4 sin DNI, 6 en el sector Alfa.
@@ -78,7 +78,7 @@ test('ficha: cambiar el sexo marca editadoEnApp; lista las atenciones; ver famil
     await abrirFichaDe(page, 'Rosa Mamani Cruz');
     await page.selectOption('#fp_sexo', 'F');
     await page.click('#fpGuardar');
-    await page.waitForFunction(async (id) => (await window.HIS.store.pacientes.porId(id)).sexo === 'F', rosa.id);
+    await esperarQue(page, async (id) => (await window.HIS.store.pacientes.porId(id)).sexo === 'F', rosa.id);
     const guardada = await dePaciente(page, 'Rosa Mamani Cruz');
     assert.equal(guardada.sexo, 'F');
     assert.equal(guardada.editadoEnApp, true);
@@ -113,7 +113,7 @@ test('nuevo paciente con un DNI que ya existe muestra el aviso', async () => {
     assert.match(await page.textContent('#fpAviso'), /Ese DNI ya figura para Juan Torres/);
     // el aviso no bloquea: son personas distintas hasta que ella confirme
     await page.click('#fpGuardar');
-    await page.waitForFunction(() => window.HIS.store.pacientes.todos().then((x) => x.length === 10));
+    await esperarQue(page, () => window.HIS.store.pacientes.todos().then((x) => x.length === 10));
     const zoe = await dePaciente(page, 'Prueba Nueva, Zoe');
     assert.equal(zoe.origen, 'app');
     assert.equal(zoe.editadoEnApp, true);
@@ -139,7 +139,7 @@ test('reimportar: nuevos 0, el paciente editado va a Diferencias y se resuelve p
     await page.fill('#fp_nombre', 'Juan Torres Vega');
     await page.selectOption('#fp_sexo', 'M');
     await page.click('#fpGuardar');
-    await page.waitForFunction(async () => (await window.HIS.store.pacientes.todos()).some((p) => p.nombre === 'Juan Torres Vega'));
+    await esperarQue(page, async () => (await window.HIS.store.pacientes.todos()).some((p) => p.nombre === 'Juan Torres Vega'));
     await page.click('#pacDlg [data-close]');
 
     await importar(page);
@@ -155,7 +155,7 @@ test('reimportar: nuevos 0, el paciente editado va a Diferencias y se resuelve p
 
     // "Usar padrón": vuelve el nombre del padrón
     await dif.locator('[data-acc="usar"]').click();
-    await page.waitForFunction(async () => (await window.HIS.store.pacientes.todos()).some((p) => p.nombre === 'Juan Torres'));
+    await esperarQue(page, async () => (await window.HIS.store.pacientes.todos()).some((p) => p.nombre === 'Juan Torres'));
     await page.waitForFunction(() => document.querySelector('#pacDifCard').hidden);
     assert.equal((await pacientes(page)).length, 9);
   } finally {

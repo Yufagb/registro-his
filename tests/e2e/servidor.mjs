@@ -21,7 +21,8 @@ const TIPOS = {
 };
 
 // base: prefijo opcional ('/registro-his/') como en GitHub Pages; fuera de él responde 404.
-export function iniciarServidor({ puerto = 8790, base = '/' } = {}) {
+// reemplazos: { '/ruta': 'contenido' } para servir otra versión de un archivo (p. ej. la configuración).
+export function iniciarServidor({ puerto = 8790, base = '/', reemplazos = {} } = {}) {
   let build = 0;
   const srv = createServer(async (req, res) => {
     try {
@@ -37,7 +38,7 @@ export function iniciarServidor({ puerto = 8790, base = '/' } = {}) {
         res.writeHead(403).end();
         return;
       }
-      let cuerpo = await readFile(archivo);
+      let cuerpo = ruta in reemplazos ? Buffer.from(reemplazos[ruta]) : await readFile(archivo);
       if (ruta === '/sw.js' && build) cuerpo = Buffer.from(sellar(cuerpo.toString('utf8'), `e2e-${build}`));
       res.writeHead(200, {
         'Content-Type': TIPOS[extname(archivo)] || 'application/octet-stream',

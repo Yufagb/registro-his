@@ -254,10 +254,10 @@ test('versión nueva de la base en otra ventana: esta conexión se cierra y avis
   const avisos = [];
   const vieja = await abrirDB(idb, { alCambiarVersion: () => avisos.push('versionchange') });
   const bloqueos = [];
-  const nueva = await abrirDB(idb, { version: 3, alBloquear: (b) => bloqueos.push(b) });
+  const nueva = await abrirDB(idb, { version: 4, alBloquear: (b) => bloqueos.push(b) });
   assert.deepEqual(avisos, ['versionchange']);
   assert.deepEqual(bloqueos, [], 'la vieja se cerró sola: no hubo bloqueo');
-  assert.equal(nueva.raw.version, 3);
+  assert.equal(nueva.raw.version, 4);
   assert.throws(() => vieja.raw.transaction('kv', 'readonly'), (e) => e.name === 'InvalidStateError', 'la conexión vieja quedó cerrada');
   // la nueva sigue con sus datos y sus almacenes
   await nueva.put('kv', { k: 'x', v: 1 });
@@ -270,13 +270,13 @@ test('apertura bloqueada por otra ventana: avisa y termina cuando la otra se cie
   const otra = await new Promise((ok) => { const r = idb.open('registroHIS', 1); r.onsuccess = () => ok(r.result); });
   const bloqueos = [];
   let abierta = false;
-  const p = abrirDB(idb, { version: 3, alBloquear: (b) => bloqueos.push(b) }).then((d) => { abierta = true; return d; });
+  const p = abrirDB(idb, { version: 4, alBloquear: (b) => bloqueos.push(b) }).then((d) => { abierta = true; return d; });
   await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual(bloqueos, [true]);
   assert.equal(abierta, false);
   otra.close();
   const db = await p;
-  assert.equal(db.raw.version, 3);
+  assert.equal(db.raw.version, 4);
   assert.deepEqual(bloqueos, [true, false], 'al desbloquearse se quita el aviso');
 });
 

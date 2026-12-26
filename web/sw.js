@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.10';
-const CAMBIOS = 'Solo se muestran las pestañas que tienen contenido en esta computadora. Mensajes del instalador y guía de uso más claros.';
+const VERSION = '2026.12.11';
+const CAMBIOS = 'Trabajo en equipo: cada persona entra con su usuario, y los pacientes y las HIS se comparten cifrados, con el nombre de quien registró cada una.';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';
@@ -20,6 +20,13 @@ const PRECACHE = [
   './js/db.js',
   './js/dosis.js',
   './js/edad.js',
+  './js/equipo-clave.js',
+  './js/equipo-config.js',
+  './js/equipo-cuentas.js',
+  './js/equipo-firebase.js',
+  './js/equipo-recursos.js',
+  './js/equipo-union.js',
+  './js/equipo.js',
   './js/excel-his.js',
   './js/exportar.js',
   './js/fecha.js',
@@ -39,6 +46,7 @@ const PRECACHE = [
   './js/ui/app.js',
   './js/ui/atenciones.js',
   './js/ui/clinica.js',
+  './js/ui/equipo.js',
   './js/ui/exportar.js',
   './js/ui/historial.js',
   './js/ui/instalar.js',

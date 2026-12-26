@@ -11,6 +11,7 @@ import { iniciarTema } from './tema.js';
 import { iniciarInstalador } from './instalar.js';
 import { iniciarManual } from './manual.js';
 import { iniciarClinica } from './clinica.js';
+import { iniciarEquipo } from './equipo.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -139,7 +140,9 @@ async function iniciar() {
   await iniciarRespaldo({ store });
   // la nube es opcional: si falla al arrancar, la app abre igual
   await iniciarNube({ store }).catch((e) => console.error('nube:', e && e.message));
-  await iniciarInstalador({ store, aplicarPadron: pac.aplicarPadron });
+  // el equipo también: sin él se sigue trabajando con lo de esta computadora
+  const eq = await iniciarEquipo({ store, db, toast }).catch((e) => { console.error('equipo:', e && e.message); return { pregunto: false }; });
+  await iniciarInstalador({ store, aplicarPadron: pac.aplicarPadron, autoabrir: !eq.pregunto });
 
   window.HIS.listo = true;
 }

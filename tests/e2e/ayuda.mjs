@@ -11,11 +11,13 @@ export async function carpetaTemporal(prefijo = 'his-e2e-') {
   return mkdtemp(join(tmpdir(), prefijo));
 }
 
+// Sin equipo: ninguna de estas pruebas habla con Firebase. Las del equipo usan el emulador (tests/reglas).
+export const SIN_EQUIPO = { '/js/equipo-config.js': 'export const EQUIPO = null;' };
 // Abre la app en un Chrome limpio. Devuelve {page, context, srv, cerrar}.
 // antes(context): opcional, corre antes de la primera carga (p. ej. addInitScript).
 // contexto: opciones extra del navegador (p. ej. tamaño y modo de teléfono).
-export async function abrirApp({ antes, conInstalador = false, contexto = {} } = {}) {
-  const srv = await iniciarServidor({ puerto: 0 });
+export async function abrirApp({ antes, conInstalador = false, contexto = {}, reemplazos = SIN_EQUIPO, ancla = '' } = {}) {
+  const srv = await iniciarServidor({ puerto: 0, reemplazos });
   const perfil = await carpetaTemporal('his-perfil-');
   const context = await chromium.launchPersistentContext(perfil, {
     executablePath: CHROME, headless: true, acceptDownloads: true, ...contexto,
@@ -29,7 +31,7 @@ export async function abrirApp({ antes, conInstalador = false, contexto = {} } =
     if (antes) await antes(context);
     const page = context.pages()[0] || await context.newPage();
     page.on('pageerror', (e) => console.error('[pageerror]', e.message));
-    await page.goto(srv.url);
+    await page.goto(srv.url + ancla);
     await esperarApp(page, { conInstalador });
     return { page, context, srv, cerrar };
   } catch (e) {
@@ -119,4 +121,14 @@ export async function exportar(page, { modo = 'dia', pdf = false, excel = true, 
     if (n === 0) await page.waitForTimeout(700); // margen para comprobar que no baja nada
   } finally { page.off('download', alBajar); }
   return descargas;
+}
+
+// Espera a que se cumpla una condición asíncrona (leer la base). waitForFunction no sirve para eso: con una
+// promesa no repite, y devuelve enseguida aunque el resultado sea falso.
+export async function esperarQue(page, fn, arg) {
+  for (const fin = Date.now() + 15000; ;) {
+    if (await page.evaluate(fn, arg)) return;
+    if (Date.now() > fin) throw new Error(`no se cumplió en 15 s: ${fn}`);
+    await page.waitForTimeout(50);
+  }
 }

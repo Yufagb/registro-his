@@ -1,0 +1,123 @@
+rules_version = '2';
+// Permisos del equipo. Lo que aquí no se permite, se niega.
+// HUELLA_DEL_CODIGO la reemplaza tools/preparar_equipo.py por el sha256 del código de preparación.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function cuenta() { return get(/databases/$(db)/documents/cuentas/$(request.auth.uid)).data; }
+    function persona() { return get(/databases/$(db)/documents/personas/$(cuenta().persona)).data; }
+    // la cuenta vale solo si es la vigente de una persona activa: una invitación aceptada reemplaza a la anterior
+    function integrante() { return request.auth != null && persona().activa == true && persona().uid == request.auth.uid; }
+    function administradora() { return integrante() && persona().admin == true; }
+    function soloCampos(lista) { return request.resource.data.keys().hasOnly(lista) && request.resource.data.keys().hasAll(lista); }
+    function personaDe(pid) { return get(/databases/$(db)/documents/personas/$(pid)).data; }
+    function personaDespues(pid) { return getAfter(/databases/$(db)/documents/personas/$(pid)).data; }
+    // el equipo se crea en esta misma escritura (una sola vez, con el código de preparación)
+    function inaugura() {
+      return request.auth != null
+        && !exists(/databases/$(db)/documents/equipo/actual)
+        && existsAfter(/databases/$(db)/documents/equipo/actual);
+    }
+    function textoCorto(v) { return v is string && v.size() > 0 && v.size() <= 80; }
+
+    match /equipo/actual {
+      allow get: if integrante();
+      allow create: if request.auth != null
+        && soloCampos(['codigo', 'creado'])
+        && request.resource.data.creado == request.time
+        && hashing.sha256(request.resource.data.codigo).toHexString().lower() == 'HUELLA_DEL_CODIGO';
+    }
+
+    match /personas/{pid} {
+      allow read: if integrante();
+      allow create: if soloCampos(['nombre', 'area', 'activa', 'admin', 'uid', 'usuario', 'invitacion'])
+        && textoCorto(request.resource.data.nombre) && textoCorto(request.resource.data.area)
+        && request.resource.data.activa == true
+        && ((inaugura() && request.resource.data.uid == request.auth.uid && request.resource.data.admin == true)
+          || (administradora() && request.resource.data.uid == '' && request.resource.data.usuario == ''
+            && request.resource.data.admin is bool));
+      allow update: if administraPersona(pid) || aceptaInvitacion(pid);
+    }
+    // la administradora no toca la cuenta de nadie, ni puede quitarse a sí misma (siempre queda una)
+    function administraPersona(pid) {
+      return administradora()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'area', 'activa', 'admin', 'invitacion'])
+        && textoCorto(request.resource.data.nombre) && textoCorto(request.resource.data.area)
+        && request.resource.data.activa is bool && request.resource.data.admin is bool
+        && request.resource.data.invitacion is string
+        && (pid != cuenta().persona || (request.resource.data.activa == true && request.resource.data.admin == true));
+    }
+    // quien acepta demuestra que tiene el id de la invitación; la persona solo guarda su huella
+    function aceptaInvitacion(pid) {
+      let id = request.resource.data.aceptada;
+      let inv = get(/databases/$(db)/documents/invitaciones/$(id)).data;
+      return request.auth != null
+        && resource.data.activa == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'usuario', 'invitacion', 'aceptada'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.invitacion == ''
+        && resource.data.invitacion == hashing.sha256(id).toHexString().lower()
+        && inv.persona == pid && inv.vence > request.time
+        && getAfter(/databases/$(db)/documents/nombres/$(request.resource.data.usuario)).data.persona == pid;
+    }
+
+    match /cuentas/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && soloCampos(['persona', 'clave'])
+        && personaDespues(request.resource.data.persona).uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['persona', 'clave', 'claveNueva'])
+        && request.resource.data.persona == resource.data.persona;
+    }
+
+    // de usuario a correo interno: hace falta antes de entrar. Se lee de a uno; no se puede listar.
+    match /nombres/{usuario} {
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && soloCampos(['correo', 'persona'])
+        && personaDespues(request.resource.data.persona).uid == request.auth.uid
+        && personaDespues(request.resource.data.persona).usuario == usuario
+        && (resource == null || resource.data.persona == request.resource.data.persona);
+    }
+
+    // el id es un secreto de 256 bits derivado del link; no se puede listar. Lleva la clave del equipo:
+    // solo se entrega mientras la invitación sirva
+    match /invitaciones/{id} {
+      allow get: if resource.data.vence > request.time
+        && personaDe(resource.data.persona).activa == true
+        && personaDe(resource.data.persona).invitacion == hashing.sha256(id).toHexString().lower();
+      allow create: if administradora()
+        && soloCampos(['persona', 'nombre', 'clave', 'vence'])
+        && request.resource.data.vence is timestamp
+        && request.resource.data.vence <= request.time + duration.value(8, 'd');
+    }
+
+    match /pacientes/{id} {
+      allow read: if integrante();
+      allow create, update: if integrante()
+        && soloCampos(['t', 'c', 'por'])
+        && request.resource.data.t == request.time
+        && request.resource.data.por == cuenta().persona
+        && request.resource.data.c is bytes && request.resource.data.c.size() <= 60000;
+    }
+
+    match /his/{id} {
+      allow read: if integrante();
+      allow create, update: if integrante()
+        && soloCampos(['t', 'c', 'autor', 'borrada'])
+        && request.resource.data.t == request.time
+        && request.resource.data.autor == cuenta().persona
+        && (resource == null || resource.data.autor == cuenta().persona)
+        && request.resource.data.borrada is bool
+        && request.resource.data.c is bytes && request.resource.data.c.size() <= 60000;
+    }
+
+    match /recursos/{id} {
+      allow read: if integrante();
+      allow create, update: if administradora() && id in ['modelos', 'puesto']
+        && soloCampos(['t', 'c'])
+        && request.resource.data.t == request.time
+        && request.resource.data.c is bytes && request.resource.data.c.size() <= 900000;
+    }
+  }
+}

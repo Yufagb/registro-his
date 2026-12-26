@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { rm } from 'node:fs/promises';
-import { CHROME, carpetaTemporal, esperarApp, esperarSW, guardarAtencion, atenciones } from './ayuda.mjs';
+import { CHROME, carpetaTemporal, esperarApp, esperarSW, guardarAtencion, atenciones, esperarQue } from './ayuda.mjs';
 import { iniciarServidor } from './servidor.mjs';
 
 test('bajo /registro-his/: carga, el SW tiene ese alcance, guarda y abre sin conexión (también la guía)', async () => {
@@ -19,8 +19,13 @@ test('bajo /registro-his/: carga, el SW tiene ese alcance, guarda y abre sin con
 
     const page = context.pages()[0] || await context.newPage();
     page.on('pageerror', (e) => console.error('[pageerror]', e.message));
+    // con la configuración publicada: sin entrar al equipo la app no debe pedir nada a Google
+    const aGoogle = [];
+    await context.route(/googleapis\.com/, (r) => { aGoogle.push(r.request().url()); return r.abort(); });
     await page.goto(srv.url);
-    await esperarApp(page);
+    await esperarApp(page, { conInstalador: true });
+    await page.click('#eqCerrar'); // se pregunta una sola vez
+    await esperarQue(page, () => window.HIS.store.kv.get('equipoInicio'));
     await esperarSW(page);
     assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).scope), srv.url);
     assert.equal(new URL(await page.evaluate(() => document.querySelector('link[rel=manifest]').href)).pathname, '/registro-his/manifest.webmanifest');
@@ -40,6 +45,7 @@ test('bajo /registro-his/: carga, el SW tiene ese alcance, guarda y abre sin con
     await guia.goto(`${srv.url}LEEME.html`);
     assert.match(await guia.textContent('h1'), /Guía de uso/);
     assert.match(await guia.textContent('body'), /Revisé y apruebo/);
+    assert.deepEqual(aGoogle, []);
   } finally {
     await context.close().catch(() => {});
     await srv.cerrar();

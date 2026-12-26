@@ -92,7 +92,7 @@ export async function iniciarRespaldo({ store }) {
 
   store.onCambio((almacen, clave) => {
     // anotar la fecha o una clave del equipo (handle, nube) no es un cambio de datos: no provoca otra escritura
-    if ((almacen === 'kv' && clave === 'ultimoRespaldo') || esDelEquipo(almacen, clave)) return;
+    if (almacen === 'ajenas' || (almacen === 'kv' && clave === 'ultimoRespaldo') || esDelEquipo(almacen, clave)) return;
     rev++;
     if (handle) programar();
   });
@@ -110,6 +110,15 @@ export async function iniciarRespaldo({ store }) {
   $('btnRespaldoSemana').onclick = manual;
   $('btnDescargarFallo').onclick = manual;
 
+  // Con el equipo, las HIS que entran se comparten a nombre de quien está conectada.
+  const enEquipo = () => store.kv.get('equipoSesion');
+  async function avisoAutora(obj) {
+    const s = await enEquipo(); if (!s) return '';
+    const hay = new Set([...await store.atenciones.todas(), ...await store.ajenas.todas()].map((a) => a.id));
+    const n = (Array.isArray(obj?.atenciones) ? obj.atenciones : Array.isArray(obj?.recs) ? obj.recs : []).filter((a) => !hay.has(a?.id)).length;
+    return n ? `\n\nAtención: ${n} de esas HIS se compartirán con el equipo como hechas por ${s.nombre}. Carga solo un respaldo tuyo, no el de otra persona.` : '';
+  }
+
   // ---------- restaurar (v1 o v2) ----------
   $('fileRestore').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -117,7 +126,7 @@ export async function iniciarRespaldo({ store }) {
     let obj;
     try { obj = JSON.parse(await f.text()); } catch { toast('Ese archivo no es un respaldo válido'); return; }
     const n = Array.isArray(obj?.atenciones) ? obj.atenciones.length : Array.isArray(obj?.recs) ? obj.recs.length : 0;
-    if (!confirm(`Se cargarán ${n} atenciones del respaldo. Lo que ya está en este equipo no se borra (si un registro está en los dos, se queda el más nuevo). ¿Continuar?`)) return;
+    if (!confirm(`Se cargarán ${n} atenciones del respaldo. Lo que ya está en este equipo no se borra (si un registro está en los dos, se queda el más nuevo).${await avisoAutora(obj)}\n\n¿Continuar?`)) return;
     try {
       const r = await store.importarRespaldo(obj);
       toast(`Respaldo cargado: ${r.atenciones} atenciones, ${r.pacientes} pacientes.` + textoConfigNoAplicada(r.configNoAplicada));
@@ -145,7 +154,8 @@ export async function iniciarRespaldo({ store }) {
     const n = cuenta(c.datos);
     const hayDosis = !document.querySelector('#tabs [data-tab="dosis"]').hidden;
     if (!confirm(`Se reemplazarán TODOS los pacientes, las atenciones y los datos generales de este equipo por los de la copia del ${fechaHora(c.fecha)} (${c.motivo}): ${n.p} pacientes y ${n.a} atenciones.\n\n`
-      + '• Lo que registraste después de esa copia dejará de verse.\n'
+      + (await enEquipo() ? '• Estás en el equipo: vuelve lo que habías borrado, pero lo registrado o corregido después de esa copia se conserva.\n'
+        : '• Lo que registraste después de esa copia dejará de verse.\n')
       + '• Antes se guarda lo de ahora como una copia nueva en "Copias internas" ("antes de restaurar copia"): desde ahí puedes volver a restaurarlo.\n'
       + '• Lo que trajo el instalador no cambia.\n'
       + '• Si tienes el respaldo automático activo, ese archivo se volverá a escribir con los datos restaurados.\n'

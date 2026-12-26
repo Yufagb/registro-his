@@ -1,6 +1,6 @@
 // Envoltorio mínimo de IndexedDB con promesas. Sin librerías.
 const NOMBRE = 'registroHIS';
-const VERSION = 2;
+const VERSION = 3;
 
 const pr = (req) => new Promise((ok, mal) => {
   req.onsuccess = () => ok(req.result);
@@ -25,6 +25,9 @@ function migrar(db) {
   if (!tiene('archivos')) db.createObjectStore('archivos', { keyPath: 'k' });
   if (!tiene('copias')) db.createObjectStore('copias', { autoIncrement: true });
   if (!tiene('historial')) db.createObjectStore('historial', { keyPath: 'id' }); // versión 2
+  // versión 3: lo del equipo (equipo.js). ajenas: HIS de las demás, solo lectura; equipo: estado de la sincronización
+  if (!tiene('ajenas')) db.createObjectStore('ajenas', { keyPath: 'id' }).createIndex('pacienteId', 'pacienteId');
+  if (!tiene('equipo')) db.createObjectStore('equipo', { keyPath: 'k' });
 }
 
 // alCambiarVersion(): otra ventana abrió una versión nueva de la base; esta conexión ya se cerró.

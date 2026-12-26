@@ -4,6 +4,7 @@
 import { leerCodigo, huellaClave, derivarClave, cifrar, descifrar } from './nube-cifrado.js';
 import { dividir, unir, huella, contar } from './nube-partes.js';
 import { crearGitHub, ErrorNube } from './nube-github.js';
+import { KV_DEL_EQUIPO } from './store.js';
 
 const NOMBRE_PARTE = /^(p|g|[ah]-\d{4}-\d{2})\.bin$/;
 
@@ -13,7 +14,7 @@ export const ARRANQUE_MS = 5000;
 const LIMITE_MS = 1800000;
 const INDICE = 'indice.bin';
 // cambios de kv que no son datos de ella: el propio motor, la fecha del respaldo y el handle
-const IGNORADAS = ['nubeConexion', 'nubeEstado', 'ultimoRespaldo', 'respaldoHandle'];
+const IGNORADAS = ['ultimoRespaldo', ...KV_DEL_EQUIPO.filter((k) => k !== 'configInstalador')];
 
 const relojReal = {
   ahora: () => Date.now(),
@@ -482,7 +483,7 @@ export function crearNube({ store, fetch = globalThis.fetch, reloj = relojReal, 
   }
 
   store.onCambio((almacen, k) => {
-    if (almacen === 'archivos') return; // manual y dosis: no forman parte del respaldo
+    if (almacen === 'archivos' || almacen === 'ajenas') return; // lo del instalador y las HIS ajenas: no forman parte del respaldo
     if (almacen === 'kv' && IGNORADAS.includes(k)) return;
     enviar('cambio');
     marcarCambio();

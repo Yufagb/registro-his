@@ -9,7 +9,7 @@ export const DEF_CFG = {
 
 const MAX_COPIAS = 10;
 // claves de kv que son de este equipo: no viajan en el respaldo ni se reemplazan al restaurar una copia
-export const KV_DEL_EQUIPO = ['respaldoHandle', 'configInstalador', 'nubeConexion', 'nubeEstado'];
+export const KV_DEL_EQUIPO = ['respaldoHandle', 'configInstalador', 'nubeConexion', 'nubeEstado', 'equipoSesion', 'equipoDuena', 'equipoInicio'];
 const CAMPOS_PACIENTE_V1 = ['nombre', 'dni', 'hc', 'ff', 'cp', 'fnac', 'sexo', 'fin', 'etnia'];
 
 // un aviso de onCambio que solo toca datos de este equipo (handle, conexión de la nube...): no es un cambio de datos
@@ -91,6 +91,20 @@ export function crearStore(db) {
     borrar: async (id) => { await escribir('atenciones', 'atencion', id, null); },
     dePaciente: async (id) => (await db.getAll('atenciones')).filter((a) => a.pacienteId === id),
   };
+  // HIS de las demás integrantes del equipo: solo lectura y fuera de respaldos, copias, conteos y exportación
+  const ajenas = {
+    todas: () => db.getAll('ajenas'),
+    dePaciente: async (id) => (await db.getAll('ajenas')).filter((a) => a.pacienteId === id),
+    // Map pid → nombre de cada integrante, también de las que ya no están
+    nombres: async () => new Map(((await db.get('equipo', 'estado'))?.personas || []).map((p) => [p.pid, p.nombre])),
+  };
+  // El motor del equipo debe saber que lo local volvió atrás, para no imponerles lo viejo a las demás.
+  // en la misma transacción que restaura: si el equipo está sincronizando, se entera y vuelve a empezar
+  // quitadas: las HIS que había y que la copia no trae. Cargar un respaldo nunca quita ninguna.
+  const marcarRestaurado = async (t, quitadas = []) => {
+    const eq = t.objectStore('equipo'), antes = await db.pr(eq.get('restaurado'));
+    eq.put({ k: 'restaurado', ausentes: [...new Set([...(antes?.ausentes || []), ...quitadas])] });
+  };
   const historial = {
     // de la más vieja a la más nueva
     todas: async () => (await db.getAll('historial')).sort(porFecha),
@@ -156,8 +170,10 @@ export function crearStore(db) {
     const d = c.datos;
     const lista = (x) => (Array.isArray(x) ? x : []);
     await copia('antes de restaurar copia');
-    await db.transaccion(['pacientes', 'atenciones', 'kv'], 'readwrite', async (t) => {
+    await db.transaccion(['pacientes', 'atenciones', 'kv', 'equipo'], 'readwrite', async (t) => {
       const [pac, ats, kvs] = ['pacientes', 'atenciones', 'kv'].map((n) => t.objectStore(n));
+      const trae = new Set(lista(d.atenciones).map((a) => a?.id));
+      await marcarRestaurado(t, (await db.pr(ats.getAllKeys())).filter((x) => !trae.has(x)));
       const propias = (await db.pr(kvs.getAll())).filter((e) => KV_DEL_EQUIPO.includes(e.k));
       await Promise.all([db.pr(pac.clear()), db.pr(ats.clear()), db.pr(kvs.clear())]);
       // un registro dañado hace fallar el put y la transacción se deshace entera
@@ -239,7 +255,8 @@ export function crearStore(db) {
     const d = validar(obj); // nada se escribe si es inválido
     await copia('antes de cargar respaldo');
     const noAplicada = [];
-    await db.transaccion(['pacientes', 'atenciones', 'kv', 'historial'], 'readwrite', async (t) => {
+    await db.transaccion(['pacientes', 'atenciones', 'kv', 'historial', 'equipo'], 'readwrite', async (t) => {
+      await marcarRestaurado(t);
       // las líneas del historial no cambian nunca: solo se agregan las que faltan
       const hs = t.objectStore('historial');
       const tengo = new Set(await db.pr(hs.getAllKeys()));
@@ -280,7 +297,7 @@ export function crearStore(db) {
   }
 
   return {
-    pacientes, atenciones, historial, config, kv, archivos,
+    pacientes, atenciones, ajenas, historial, config, kv, archivos, avisar,
     copia, copias, restaurarCopia, exportarRespaldo, importarRespaldo,
     onCambio: (fn) => { oyentes.push(fn); },
   };

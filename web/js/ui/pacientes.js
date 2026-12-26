@@ -214,10 +214,12 @@ export async function iniciarPacientes({ store, nuevaAtencionDe }) {
   async function pintarAtenciones(id) {
     const cont = $('fpAtenciones');
     if (!id) { cont.innerHTML = '<div class="hint">Aún no tiene atenciones.</div>'; return; }
-    const ats = (await store.atenciones.dePaciente(id))
+    const [mias, ajenas, nombres, equipo] = await Promise.all([store.atenciones.dePaciente(id), store.ajenas.dePaciente(id), store.ajenas.nombres(), store.kv.get('equipoSesion')]);
+    const quien = (a) => (!equipo ? '' : `<span class="tag autora">${esc(a.autor ? nombres.get(a.autor) || 'Otra integrante' : 'Tú')}</span>`);
+    const ats = [...mias, ...ajenas]
       .sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes) || (b.dia - a.dia) || (b.ts - a.ts));
     cont.innerHTML = ats.length
-      ? ats.map((a) => `<div class="row" data-atencion style="padding:3px 0;border-top:1px solid var(--line)"><b>${pad(a.dia)}/${pad(a.mes)}/${a.anio}</b><span class="c">${esc(a.dx.map((d) => d.cod).filter(Boolean).join(', '))}</span></div>`).join('')
+      ? ats.map((a) => `<div class="row" data-atencion style="padding:3px 0;border-top:1px solid var(--line)"><b>${esc(`${pad(a.dia)}/${pad(a.mes)}/${a.anio}`)}</b><span class="c">${esc(a.dx.map((d) => d.cod).filter(Boolean).join(', '))}</span>${quien(a)}</div>`).join('')
       : '<div class="hint">Aún no tiene atenciones.</div>';
   }
   async function abrirFicha(pacienteId) {
@@ -248,7 +250,11 @@ export async function iniciarPacientes({ store, nuevaAtencionDe }) {
       const nota = `Fecha no reconocida: ${base.fnac}`;
       if (!v.obs.includes(nota)) v.obs = v.obs ? `${v.obs}; ${nota}` : nota;
     }
-    const g = await store.pacientes.guardar({ ...base, ...v });
+    // solo lo que se cambió en esta ficha: mientras estaba abierta pudo llegar una corrección de otra persona
+    const foto = JSON.parse(fotoFicha || '{}');
+    if (base.fnac && !fechaDeISO(base.fnac)) foto.fnac = base.fnac; // la fecha inválida no se ve en el campo: aquí se reemplaza
+    const cambios = fichaId ? Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== foto[k])) : v;
+    const g = await store.pacientes.guardar({ ...base, ...cambios });
     fichaId = g.id;
     avisoFnac = '';
     fotoFicha = JSON.stringify(valoresFicha());

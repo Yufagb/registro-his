@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFile, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal, exportar } from './ayuda.mjs';
+import { abrirApp, esperarApp, guardarAtencion, atenciones, pacientes, carpetaTemporal, exportar, esperarQue } from './ayuda.mjs';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
 const HISP = 'tests/fixtures/instalador_falso.hisp';
@@ -50,7 +50,7 @@ test('C1: editar una atención vieja no deshace la corrección del nombre hecha 
     await page.waitForSelector('#pacDlg[open]');
     await page.fill('#fp_nombre', 'Prueba Cinco, Elsa');
     await page.click('#fpGuardar');
-    await esperar(page, async () => (await window.HIS.store.pacientes.todos())[0].nombre === 'Prueba Cinco, Elsa');
+    await esperarQue(page, async () => (await window.HIS.store.pacientes.todos())[0].nombre === 'Prueba Cinco, Elsa');
     await page.click('#pacDlg [data-close]');
     // edita la atención vieja (que guardó "Elza") y solo cambia el código
     await page.click('#tbody [data-ed]');
@@ -58,7 +58,7 @@ test('C1: editar una atención vieja no deshace la corrección del nombre hecha 
     await cod.fill('A09X');
     await cod.press('Enter');
     await page.click('#btnSave');
-    await esperar(page, async () => (await window.HIS.store.atenciones.todas())[0].dx[0].cod === 'A09X');
+    await esperarQue(page, async () => (await window.HIS.store.atenciones.todas())[0].dx[0].cod === 'A09X');
     const ps = await pacientes(page);
     assert.equal(ps.length, 1);
     assert.equal(ps[0].nombre, 'Prueba Cinco, Elsa', 'el nombre corregido se mantiene');
@@ -77,7 +77,7 @@ test('C8: una atención editada conserva su mes aunque se mire otro mes al guard
     await cod.fill('A09X');
     await cod.press('Enter');
     await page.click('#btnSave');
-    await esperar(page, async () => (await window.HIS.store.atenciones.todas())[0].dx[0].cod === 'A09X');
+    await esperarQue(page, async () => (await window.HIS.store.atenciones.todas())[0].dx[0].cod === 'A09X');
     const [a1] = await atenciones(page);
     assert.deepEqual([a1.anio, a1.mes, a1.dia], [a0.anio, a0.mes, a0.dia]);
   } finally { await app.cerrar(); }
@@ -165,14 +165,15 @@ test('C3: restaurar la copia interna de antes de importar el padrón vuelve a es
     assert.equal(json.atenciones.length, 1);
 
     let msg = null;
-    page.once('dialog', (d) => { msg = d.message(); d.accept(); });
+    const dialogo = page.waitForEvent('dialog').then((d) => { msg = d.message(); return d.accept(); });
     await fila.locator('[data-acc="restaurar"]').click();
+    await dialogo;
     assert.match(msg || '', /Se reemplazarán TODOS los pacientes/);
     assert.match(msg || '', /antes de restaurar copia/);
     assert.match(msg || '', /respaldo automático activo, ese archivo se volverá a escribir/);
     assert.match(msg || '', /volver a aprobar la tabla de dosis/);
     assert.doesNotMatch(msg || '', /las dosis y el archivo de respaldo automático no cambian/);
-    await esperar(page, (n) => window.HIS.store.pacientes.todos().then((x) => x.length === n), antes.p.length);
+    await esperarQue(page, (n) => window.HIS.store.pacientes.todos().then((x) => x.length === n), antes.p.length);
     assert.deepEqual(porId(await pacientes(page)), antes.p);
     assert.deepEqual(porId(await atenciones(page)), antes.a);
     const motivos = (await page.evaluate(() => window.HIS.store.copias())).map((c) => c.motivo);
@@ -256,7 +257,7 @@ test('C9: un laboratorio {RN|RP} del paquete queda vacío, con pista, por revisa
     assert.match(await lab1.getAttribute('placeholder'), /semanas/);
     page.on('dialog', (d) => d.accept());
     await page.click('#btnSave');
-    await esperar(page, () => window.HIS.store.atenciones.todas().then((x) => x.length === 1));
+    await esperarQue(page, () => window.HIS.store.atenciones.todas().then((x) => x.length === 1));
     const [a] = await atenciones(page);
     assert.deepEqual(a.dx[0].lab, ['', '', '']);
     assert.ok(!JSON.stringify(a.dx.map((d) => d.lab)).includes('{'));

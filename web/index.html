@@ -27,6 +27,7 @@
   <button data-tab="manual" hidden>Manual</button>
   <button data-tab="dosis" hidden>Dosis</button>
   <button data-tab="historial">Historial</button>
+  <button data-tab="equipo" hidden>Equipo</button>
 </nav>
 
 <div class="avisos">
@@ -100,6 +101,7 @@
       </div>
       <div class="hint" id="respaldoEstado" style="margin-top:6px"></div>
       <div class="hint" id="lastBackup" style="margin-top:6px"></div>
+      <div id="eqEntrada" hidden style="margin:8px 0"><button class="btn pri" id="btnEqEntrar" type="button">Entrar con mi usuario</button></div>
       <div class="hint" id="nubeEstado" style="margin-top:6px"></div>
       <div class="row" style="margin-top:6px">
         <button class="btn" id="btnNubeConectar" type="button">Conectar con la nube</button>
@@ -163,6 +165,7 @@
         <h2 style="margin:0" id="listTitle"></h2>
         <div class="row">
           <input id="q" placeholder="Buscar paciente, DNI o código…" style="width:230px">
+          <span class="seg" id="quienSeg" hidden><button data-v="todas">Todas</button><button data-v="mias">Solo mías</button></span>
           <span class="seg" id="viewSeg"><button data-v="dia">Día</button><button data-v="mes">Mes</button><button data-v="rev">Por revisar</button></span>
         </div>
       </div>
@@ -223,6 +226,40 @@
   </section>
 </div>
 </div>
+
+<div class="panel" id="panel-equipo" hidden>
+<div class="layout1">
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Equipo</h2>
+      <button class="btn" id="eqSync" type="button">Actualizar ahora</button>
+    </div>
+    <p style="margin:8px 0 0"><b id="eqYo"></b> <span class="hint" id="eqEstado" role="status"></span></p>
+    <p class="hint" style="margin:6px 0 0">Los pacientes y las HIS del equipo se comparten cifrados. Cada una edita solo sus HIS, y su hoja sale solo con las suyas.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" id="eqClave" type="button">Cambiar mi contraseña</button><button class="btn" id="eqSalir" type="button">Salir de esta computadora</button></div>
+  </section>
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Usuarias</h2>
+      <button class="btn pri" id="eqAgregar" type="button" hidden>+ Agregar</button>
+    </div>
+    <div id="eqLista"></div>
+  </section>
+</div>
+</div>
+
+<!-- ===== Equipo: entrar, crear usuario, invitar ===== -->
+<dialog id="eqDlg">
+  <form method="dialog" id="eqForm">
+    <div class="dh"><b id="eqTitulo"></b><button class="btn sm" type="button" id="eqCerrar">Cerrar</button></div>
+    <div class="db">
+      <p id="eqAyuda" style="margin-top:0"></p>
+      <div class="grid g4" id="eqCampos"></div>
+      <p id="eqError" role="alert" style="font-weight:600;color:var(--err);margin:8px 0 0"></p>
+    </div>
+    <div class="df" id="eqBotones"></div>
+  </form>
+</dialog>
 
 <!-- ===== Datos generales ===== -->
 <dialog id="cfgDlg">
