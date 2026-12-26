@@ -23,7 +23,7 @@ TABLA = ('| Pág | Estado | Qué dice | Corrección | Gravedad | Fuente |\n|---|
 
 
 @pytest.fixture()
-def real(tmp_path, monkeypatch):
+def insumos(tmp_path, monkeypatch):
     monkeypatch.setattr(contenidos, 'PAGINAS', 2)
     priv, rev = tmp_path / 'privado', tmp_path / 'revision'
     priv.mkdir(); rev.mkdir()
@@ -49,7 +49,12 @@ def real(tmp_path, monkeypatch):
         {'desc': 'd', 'cod': 'D 509', 'tipo': 'R', 'lab': ['', '', '']},
         {'desc': 'd', 'cod': '85018.01', 'alt': ['85018'], 'tipo': 'D', 'lab': ['1', '', '']},
         {'desc': 'd', 'cod': '88141', 'tipo': 'D', 'lab': ['', '', ''], 'opcional': True}]}]), encoding='utf-8')
-    z = zipfile.ZipFile(io.BytesIO(construir_instalador.construir_zip(str(priv), str(rev))))
+    return priv, rev
+
+
+@pytest.fixture()
+def real(insumos):
+    z = zipfile.ZipFile(io.BytesIO(construir_instalador.construir_zip(*map(str, insumos))))
     return {n: z.read(n) for n in z.namelist()}
 
 
@@ -123,3 +128,55 @@ def test_la_comparacion_detecta_un_campo_renombrado_en_las_erratas(real):
     gen2 = json.loads(real['manual-indice.json'])
     gen2['paginas'][1]['cie'] = [7]
     assert _forma(fx) != _forma(gen2)
+
+
+# ---- instalador básico: sin manual, medicamentos ni dosis, y sin los datos del responsable ----
+RESPONSABLE = {'dniResp': '12312312', 'nombreResp': 'Persona, Inventada', 'sello1': 'Persona Inventada', 'sello2': 'MEDICO', 'sello3': 'CMP 999'}
+
+
+def _basico(insumos, ups=None):
+    priv, rev = insumos
+    (priv / 'config.json').write_text(json.dumps({'estab': 'X', 'ups': 'Medicina', 'turno': 'M', **RESPONSABLE}), encoding='utf-8')
+    z = zipfile.ZipFile(io.BytesIO(construir_instalador.construir_zip(str(priv), str(rev), basico=True, ups=ups)))
+    return {n: z.read(n) for n in z.namelist()}
+
+
+def test_basico_no_lleva_manual_medicamentos_ni_dosis(insumos):
+    b = _basico(insumos)
+    assert sorted(b) == sorted(_zip_fixture('instalador_falso.hisp'))  # el formato no cambia
+    assert b['manual.pdf'] == b''
+    assert json.loads(b['manual-indice.json']) == {'paginas': []}
+    assert json.loads(b['medicamentos.json']) == [] and json.loads(b['dosis.json']) == []
+    assert json.loads(b['modelos.json']) and b['hc.xlsx'] == (insumos[0] / 'hc.xlsx').read_bytes()
+    assert json.loads(b['version.json'])['contenido'] == {'paginas': 0, 'medicamentos': 0, 'modelos': 1, 'dosis': 0}
+    assert 'Paracetamol'.encode() not in b''.join(v for n, v in b.items() if n != 'hc.xlsx')
+
+
+def test_basico_no_lleva_los_datos_del_responsable(insumos):
+    b = _basico(insumos, ups='Otra UPS')
+    assert json.loads(b['version.json'])['config'] == {'estab': 'X', 'ups': 'Otra UPS', 'turno': 'M'}
+    for v in RESPONSABLE.values():
+        assert v.encode() not in b['version.json']
+
+
+def test_basico_tiene_la_misma_forma_que_su_fixture(insumos):
+    b, fx = _basico(insumos, ups='Otra UPS'), _zip_fixture('instalador_basico.hisp')
+    for n in ('manual-indice.json', 'medicamentos.json', 'dosis.json', 'modelos.json'):
+        assert _forma(json.loads(b[n])) == _forma(json.loads(fx[n]))
+    assert b['manual.pdf'] == fx['manual.pdf']
+
+
+def test_salida_zip_lleva_el_instalador_y_las_instrucciones(insumos, tmp_path, monkeypatch):
+    _basico(insumos)
+    monkeypatch.setattr(construir_instalador, 'PRIVADO', str(insumos[0]))
+    monkeypatch.setattr(construir_instalador, 'REVISION', str(insumos[1]))
+    monkeypatch.setattr(construir_instalador.getpass, 'getpass', lambda *_a, **_k: 'clave-de-prueba')
+    destino = tmp_path / 'Registro HIS.zip'
+    construir_instalador.main(['--basico', '--ups', 'Otra UPS', '--salida', str(destino)])
+    z = zipfile.ZipFile(destino)
+    assert sorted(z.namelist()) == ['Instalador Registro HIS.hisp', 'LEEME primero.txt']
+    dentro = zipfile.ZipFile(io.BytesIO(descifrar(z.read('Instalador Registro HIS.hisp'), 'clave-de-prueba')))
+    assert json.loads(dentro.read('version.json'))['config']['ups'] == 'Otra UPS'
+    texto = z.read('LEEME primero.txt').decode('utf-8-sig')
+    assert 'https://yufagb.github.io/registro-his/' in texto and 'clave-de-prueba' not in texto
+    assert not any(p in texto.lower() for p in ('medicament', 'dosis', 'manual'))

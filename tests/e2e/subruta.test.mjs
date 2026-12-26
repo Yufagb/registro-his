@@ -35,7 +35,7 @@ test('bajo /registro-his/: carga, el SW tiene ese alcance, guarda y abre sin con
 
     // la guía abre sin conexión desde el enlace del diálogo ⚙
     await page.click('#btnCfg');
-    assert.equal(await page.getAttribute('#lnkGuia', 'href'), 'LEEME.html');
+    assert.equal(await page.getAttribute('#lnkGuia', 'href'), 'LEEME.html?basica');
     const guia = await context.newPage();
     await guia.goto(`${srv.url}LEEME.html`);
     assert.match(await guia.textContent('h1'), /Guía de uso/);

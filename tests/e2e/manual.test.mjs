@@ -119,8 +119,7 @@ test('sin instalador no hay botón de manual y no hay errores en la consola', as
     await ponerCodigo(page, 'J00X');
     await page.waitForTimeout(500);
     assert.equal(await page.locator('#dxBox button', { hasText: 'Manual p.' }).count(), 0);
-    await page.click('#tabs [data-tab="manual"]');
-    assert.match(await page.textContent('#panel-manual'), /instalador/i);
+    assert.equal(await page.locator('#tabs [data-tab="manual"]').isVisible(), false);
     assert.deepEqual(errores, []);
   } finally { await app.cerrar(); }
 });

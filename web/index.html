@@ -24,8 +24,8 @@
 <nav class="tabs" id="tabs">
   <button data-tab="atenciones" class="on">Atenciones</button>
   <button data-tab="pacientes">Pacientes</button>
-  <button data-tab="manual">Manual</button>
-  <button data-tab="dosis">Dosis</button>
+  <button data-tab="manual" hidden>Manual</button>
+  <button data-tab="dosis" hidden>Dosis</button>
   <button data-tab="historial">Historial</button>
 </nav>
 
@@ -286,7 +286,7 @@
 <dialog id="instDlg">
   <div class="dh"><b id="instTitulo">Cargar instalador</b></div>
   <div class="db">
-    <p id="instAyuda">Elige el archivo del instalador (.hisp) y escribe su contraseña. Trae el padrón, el manual, las tablas de dosis y los modelos. Se carga una sola vez; cuando haya una versión nueva, vuelve a cargarla aquí.</p>
+    <p id="instAyuda">Elige el archivo del instalador (.hisp) y escribe su contraseña. Trae el padrón y lo demás que usa la aplicación. Se carga una sola vez; cuando haya una versión nueva, vuelve a cargarla aquí.</p>
     <div class="grid g4">
       <label class="f span2">Archivo del instalador<input type="file" id="instArchivo" accept=".hisp"></label>
       <label class="f span2">Contraseña<input type="password" id="instClave" autocomplete="off"></label>

@@ -148,6 +148,7 @@ test('C3: restaurar la copia interna de antes de importar el padrón vuelve a es
   const app = await abrirApp();
   try {
     const { page } = app;
+    await page.evaluate(() => window.HIS.store.archivos.set('dosis', [{ nombre: 'Prueba' }])); // con tabla de dosis
     await guardarAtencion(page, ANA);
     const antes = { p: porId(await pacientes(page)), a: porId(await atenciones(page)) };
     await importarPadron(page);

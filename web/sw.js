@@ -1,7 +1,7 @@
 // Service worker del Registro HIS: precache de toda la app, caché primero.
 // VERSION y CAMBIOS deben ser iguales a js/version.js (lo verifica tests/unit/sw.test.mjs).
-const VERSION = '2026.12.9';
-const CAMBIOS = 'El turno ahora es solo mañana (M) o tarde (T). Además: pestaña Historial con Restaurar, un archivo por turno al exportar, modo oscuro y más códigos.';
+const VERSION = '2026.12.10';
+const CAMBIOS = 'Solo se muestran las pestañas que tienen contenido en esta computadora. Mensajes del instalador y guía de uso más claros.';
 // BUILD: la publicación (GitHub Pages) reemplaza 'dev' por el commit con tools/sellar_build.mjs.
 // Así cada publicación es un worker nuevo con su propia caché, aunque se olvide subir VERSION.
 const BUILD = 'dev';

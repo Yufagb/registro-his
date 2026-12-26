@@ -39,7 +39,7 @@ a{color:var(--brand)}
   <p>Con esta aplicación anotas tus atenciones del día y sacas la hoja del formato HIS en PDF o en Excel con el botón <b>Exportar</b> (arriba a la derecha): eliges un día, un mes o un rango de fechas. Los datos de tus pacientes se guardan <b>en esta computadora</b>. Si conectas la copia en la nube, además se suben <b>cifrados</b> a un repositorio privado (ver <a href="#s4">4. Copia en la nube</a>); a ningún otro sitio.</p>
   <p>Cada atención lleva su <b>turno</b> (M mañana o T tarde): se elige en el formulario y, al exportar, sale un archivo por cada turno. La pestaña <b>Historial</b> anota cada atención o paciente que se registra, edita o borra, con fecha y hora; si borras una atención por error, ahí está el botón <b>Restaurar</b>. El botón <b>🌙 Oscuro</b> de arriba cambia a modo oscuro.</p>
   <nav class="indice">
-    <a href="#s1">1. Instalar</a> · <a href="#s2">2. Cargar el instalador</a> · <a href="#s3">3. Respaldo</a> · <a href="#s4">4. Copia en la nube</a> · <a href="#s5">5. Actualizaciones</a> · <a href="#s6">6. Dosis</a> · <a href="#s7">7. Computadora nueva</a>
+    <a href="#s1">1. Instalar</a> · <a href="#s2">2. Cargar el instalador</a> · <a href="#s3">3. Respaldo</a> · <a href="#s4">4. Copia en la nube</a> · <a href="#s5">5. Actualizaciones</a> · <a href="#s6">6. Computadora nueva</a><span data-dosis> · <a href="#s7">7. Dosis</a></span>
   </nav>
 </section>
 
@@ -56,12 +56,12 @@ a{color:var(--brand)}
 
 <section class="card" id="s2">
   <h2><span class="num">2</span> Cargar el instalador</h2>
-  <p>El archivo <b>Instalador (.hisp)</b> trae la lista de pacientes, el manual, las tablas de dosis y los modelos. La contraseña te la damos por llamada telefónica.</p>
+  <p>El archivo <b>Instalador (.hisp)</b> trae la lista de pacientes y lo demás que usa la aplicación. La contraseña te la damos por llamada telefónica.</p>
   <ol>
     <li>Al abrir la aplicación por primera vez aparece la ventana <b>Cargar instalador</b>. Si no aparece, pulsa <b class="btn">⚙ Datos generales</b> y luego <b class="btn">Cargar instalador</b>.</li>
     <li>En <b>Archivo del instalador</b> elige el archivo que te enviamos.</li>
     <li>Escribe la <b>Contraseña</b> y pulsa <b class="btn">Instalar</b>.</li>
-    <li>Cuando termine verás cuántos pacientes y páginas del manual se instalaron.</li>
+    <li>Cuando termine verás cuántos pacientes se instalaron.</li>
   </ol>
   <div class="aviso info">Se carga una sola vez. Si la contraseña sale como incorrecta, revisa que no haya espacios de más y vuelve a intentar; si sigue igual, llámanos.</div>
 </section>
@@ -112,7 +112,7 @@ a{color:var(--brand)}
     <li>En el cuadro <b>Respaldo</b> pulsa <b class="btn">Conectar con la nube</b> y pega el mismo código.</li>
     <li>Arriba aparecerá el aviso <b>En la nube hay una copia que no salió de esta laptop.</b> Es normal en una laptop nueva: pulsa <b class="btn">Recuperar de la nube</b> en ese aviso y acepta. <b>No</b> pulses <b class="btn">Reemplazar la nube con lo de esta laptop</b>.</li>
   </ol>
-  <div class="aviso warn"><b>Qué no hace:</b> no sirve para trabajar en dos computadoras a la vez; usa una sola. El manual no se sube a la nube: se vuelve a cargar con el instalador.</div>
+  <div class="aviso warn"><b>Qué no hace:</b> no sirve para trabajar en dos computadoras a la vez; usa una sola. Lo que trae el instalador no se sube a la nube: se vuelve a cargar con él.</div>
 </section>
 
 <section class="card" id="s5">
@@ -121,22 +121,12 @@ a{color:var(--brand)}
   <ul>
     <li>Termina lo que estés escribiendo y pulsa <b class="btn">Actualizar</b>. La aplicación se reinicia y tus atenciones siguen ahí.</li>
     <li>Si no pulsas nada, la versión actual sigue funcionando igual. Puedes actualizar cuando quieras.</li>
-    <li>Si además hay un instalador nuevo (por ejemplo, con tablas de dosis corregidas), abre <b class="btn">⚙ Datos generales</b>, pulsa <b class="btn">Actualizar instalador</b> y elige el archivo nuevo con su contraseña.</li>
+    <li>Si además hay un instalador nuevo, abre <b class="btn">⚙ Datos generales</b>, pulsa <b class="btn">Actualizar instalador</b> y elige el archivo nuevo con su contraseña.</li>
   </ul>
 </section>
 
 <section class="card" id="s6">
-  <h2><span class="num">6</span> Dosis pediátricas</h2>
-  <ul>
-    <li>La primera vez, la pestaña <b>Dosis</b> te muestra la tabla completa para que la revises. La calculadora no aparece hasta que pulses <b class="btn">Revisé y apruebo</b>. Es un paso que haces tú una sola vez.</li>
-    <li>Si la tabla cambia con un instalador nuevo, la aplicación te pedirá revisarla y aprobarla otra vez.</li>
-    <li>Las filas marcadas con ⚠ tienen datos que la fuente no verificó: revísalas con especial cuidado.</li>
-  </ul>
-  <div class="aviso warn"><b>Las dosis son solo una ayuda.</b> Verifica siempre la dosis, la presentación y el peso del niño antes de indicar el medicamento. La responsabilidad de la indicación es tuya.</div>
-</section>
-
-<section class="card" id="s7">
-  <h2><span class="num">7</span> Si cambias de computadora (o se malogra la actual)</h2>
+  <h2><span class="num">6</span> Si cambias de computadora (o se malogra la actual)</h2>
   <ol>
     <li>Instala la aplicación en la computadora nueva (paso 1).</li>
     <li>Carga el instalador con su contraseña (paso 2).</li>
@@ -147,6 +137,20 @@ a{color:var(--brand)}
   <p>Si tenías conectada la copia en la nube, en lugar de los pasos 3 y 4 puedes recuperar todo desde la nube con el mismo código de conexión: mira <a href="#s4">4. Copia en la nube</a>, «Para recuperar tus datos en otra laptop».</p>
 </section>
 
+<section class="card" id="s7" data-dosis>
+  <h2><span class="num">7</span> Dosis pediátricas</h2>
+  <ul>
+    <li>La primera vez, la pestaña <b>Dosis</b> te muestra la tabla completa para que la revises. La calculadora no aparece hasta que pulses <b class="btn">Revisé y apruebo</b>. Es un paso que haces tú una sola vez.</li>
+    <li>Si la tabla cambia con un instalador nuevo, la aplicación te pedirá revisarla y aprobarla otra vez.</li>
+    <li>Las filas marcadas con ⚠ tienen datos que la fuente no verificó: revísalas con especial cuidado.</li>
+  </ul>
+  <div class="aviso warn"><b>Las dosis son solo una ayuda.</b> Verifica siempre la dosis, la presentación y el peso del niño antes de indicar el medicamento. La responsabilidad de la indicación es tuya.</div>
+</section>
+
 </main>
+<script>
+// La app abre la guía con ?basica cuando el instalador cargado no trae la tabla de dosis.
+if (new URLSearchParams(location.search).has('basica')) document.querySelectorAll('[data-dosis]').forEach((e) => e.remove());
+</script>
 </body>
 </html>

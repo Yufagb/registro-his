@@ -247,8 +247,7 @@ test('sin instalador: no hay panel de dosis, paquetes ni sugerencias, y no hay e
     await page.fill('#dxBox .desc', 'Resfrío común');
     await page.waitForTimeout(500);
     for (const id of ['cliDosis', 'cliPaq', 'cliMed']) assert.equal((await page.locator('#' + id).innerText()).trim(), '', id);
-    await page.click('#tabs [data-tab="dosis"]');
-    assert.match(await page.textContent('#panel-dosis'), /instalador/i);
+    assert.equal(await page.locator('#tabs [data-tab="dosis"]').isVisible(), false);
     assert.equal(await page.locator('#dosisAprobar').count(), 0);
     assert.deepEqual(errores, []);
   } finally { await app.cerrar(); }

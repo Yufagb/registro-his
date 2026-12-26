@@ -143,12 +143,14 @@ export async function iniciarRespaldo({ store }) {
       return;
     }
     const n = cuenta(c.datos);
+    const hayDosis = !document.querySelector('#tabs [data-tab="dosis"]').hidden;
     if (!confirm(`Se reemplazarán TODOS los pacientes, las atenciones y los datos generales de este equipo por los de la copia del ${fechaHora(c.fecha)} (${c.motivo}): ${n.p} pacientes y ${n.a} atenciones.\n\n`
       + '• Lo que registraste después de esa copia dejará de verse.\n'
       + '• Antes se guarda lo de ahora como una copia nueva en "Copias internas" ("antes de restaurar copia"): desde ahí puedes volver a restaurarlo.\n'
-      + '• El manual y lo que trajo el instalador (dosis, medicamentos, modelos) no cambian.\n'
+      + '• Lo que trajo el instalador no cambia.\n'
       + '• Si tienes el respaldo automático activo, ese archivo se volverá a escribir con los datos restaurados.\n'
-      + '• Quizás tengas que volver a aprobar la tabla de dosis en la pestaña Dosis.\n\n¿Restaurar esta copia?')) return;
+      + (hayDosis ? '• Quizás tengas que volver a aprobar la tabla de dosis en la pestaña Dosis.\n' : '')
+      + '\n¿Restaurar esta copia?')) return;
     try {
       const r = await store.restaurarCopia(c.id);
       toast(`Copia restaurada: ${r.atenciones} atenciones, ${r.pacientes} pacientes.`);

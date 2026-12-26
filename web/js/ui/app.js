@@ -26,6 +26,27 @@ function iniciarPestanas() {
   });
 }
 
+// Manual y Dosis solo se ven si el instalador cargado los trae (hay instaladores sin ellos).
+// En index.html empiezan ocultas: así no aparecen un instante al abrir.
+async function iniciarPestanasOpcionales(store) {
+  const mostrar = (tab, visible) => {
+    const b = document.querySelector(`#tabs [data-tab="${tab}"]`);
+    b.hidden = !visible;
+    if (!visible && b.classList.contains('on')) document.querySelector('#tabs [data-tab="atenciones"]').click();
+  };
+  const pintar = async () => {
+    const [indice, dosis] = await Promise.all([store.archivos.get('manual-indice'), store.archivos.get('dosis')]);
+    const hayDosis = Array.isArray(dosis) && dosis.length > 0;
+    mostrar('manual', !!(indice && Array.isArray(indice.paginas) && indice.paginas.length));
+    mostrar('dosis', hayDosis);
+    $('lnkGuia').href = hayDosis ? 'LEEME.html' : 'LEEME.html?basica';
+  };
+  store.onCambio((almacen, clave) => {
+    if (almacen === 'archivos' && ['manual-indice', 'dosis'].includes(clave)) pintar().catch(console.error);
+  });
+  await pintar();
+}
+
 // Pregunta a un service worker su versión: { VERSION, CAMBIOS, BUILD }.
 function preguntarVersion(worker) {
   const canal = new MessageChannel();
@@ -103,6 +124,7 @@ async function iniciar() {
   });
   const store = crearStore(db);
   window.HIS = { store, db, VERSION, listo: false };
+  await iniciarPestanasOpcionales(store).catch(console.error);
   // si un módulo opcional falla al cargar, la pantalla de atenciones arranca igual con el estado vacío
   const manual = await iniciarManual({ store }).catch((e) => { console.error(e); return { paginasPara: () => [], abrirPagina() {}, botonPara: () => null }; });
   const clinica = await iniciarClinica({ store }).catch((e) => { console.error(e); return { conectar() {}, actualizar() {} }; });

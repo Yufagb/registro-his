@@ -25,6 +25,8 @@ test('teléfono: ninguna pestaña se desborda hacia los lados', async () => {
   const app = await abrirApp({ contexto: TELEFONO });
   try {
     const { page } = app;
+    // las cinco pestañas a la vez: Manual y Dosis solo se ven con contenido
+    await page.evaluate(() => window.HIS.store.archivos.guardarVarios({ dosis: [{ nombre: 'Prueba' }], 'manual-indice': { paginas: [{ pagina: 1, tema: 'Prueba', cie: [], texto: 'x', erratas: [] }] } }));
     await guardarAtencion(page, { nombre: 'Prueba Uno, Ana', dni: '11111111', cod: 'J00X' });
     for (const tab of ['atenciones', 'pacientes', 'manual', 'dosis', 'historial']) {
       await page.click(`#tabs [data-tab="${tab}"]`);

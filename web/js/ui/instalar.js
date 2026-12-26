@@ -84,7 +84,7 @@ export async function iniciarInstalador({ store, aplicarPadron }) {
       const previo = await store.archivos.get('instalador-version');
       const nuevaF = fechaDeVersion(inst.version.version), previaF = fechaDeVersion(previo && previo.version);
       if (nuevaF && previaF && nuevaF < previaF && !confirm(`Este instalador es del ${verFecha(inst.version.version)} y el instalado es del ${verFecha(previo.version)}: es más viejo.\n`
-        + 'Si sigues, el manual, las dosis y los modelos vuelven a esa versión anterior. ¿Instalar igual?')) {
+        + 'Si sigues, todo lo que trae vuelve a esa versión anterior. ¿Instalar igual?')) {
         $('instMsg').textContent = `No se instaló: el instalado (del ${verFecha(previo.version)}) es más nuevo.`;
         return;
       }
@@ -102,8 +102,11 @@ export async function iniciarInstalador({ store, aplicarPadron }) {
       await aplicarConfig(inst.version.config);
       instalado = true; pintar();
       const n = (await store.pacientes.todos()).length;
-      $('instMsg').textContent = `Instalado: ${plural(n, 'paciente', 'pacientes')}, manual de ${plural(inst.manualIndice.paginas.length, 'página', 'páginas')}, `
-        + `${plural(inst.medicamentos.length, 'medicamento', 'medicamentos')} y ${plural(inst.modelos.length, 'modelo', 'modelos')} de HIS.`;
+      // solo se nombra lo que este instalador trae
+      const paginas = inst.manualIndice.paginas.length, meds = inst.medicamentos.length;
+      const partes = [plural(n, 'paciente', 'pacientes'), paginas && `manual de ${plural(paginas, 'página', 'páginas')}`,
+        meds && plural(meds, 'medicamento', 'medicamentos'), `${plural(inst.modelos.length, 'modelo', 'modelos')} de HIS`].filter(Boolean);
+      $('instMsg').textContent = `Instalado: ${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}.`;
       $('instClave').value = ''; $('instArchivo').value = '';
     } catch (e) {
       console.error(e);

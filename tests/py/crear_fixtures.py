@@ -115,6 +115,21 @@ with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
 with open('tests/fixtures/instalador_viejo.hisp', 'wb') as f:
     f.write(cifrar(buf.getvalue(), PASS))
 
+# ---- instalador_basico.hisp: sin manual, medicamentos ni dosis (--basico) ----
+basico = dict(version, contenido={"paginas": 0, "medicamentos": 0, "modelos": 1, "dosis": 0},
+              config={"estab": "PS Prueba", "ups": "Otra UPS"})
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('version.json', dj(basico))
+    z.write('tests/fixtures/hc_falso.xlsx', 'hc.xlsx')
+    z.writestr('manual.pdf', b'')
+    z.writestr('manual-indice.json', dj({"paginas": []}))
+    z.writestr('dosis.json', dj([]))
+    z.writestr('medicamentos.json', dj([]))
+    z.writestr('modelos.json', dj(modelos))
+with open('tests/fixtures/instalador_basico.hisp', 'wb') as f:
+    f.write(cifrar(buf.getvalue(), PASS))
+
 # ---- nube_codigo.txt y nube_parte.bin: compatibilidad cruzada JS/Python del respaldo en la nube ----
 from tools import nube
 K_NUBE = bytes(range(32))
